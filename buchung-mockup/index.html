@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminbuchung – Mockup</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --panel: #ffffff;
+    --ink: #1d1f1e;
+    --muted: #6b6f6c;
+    --line: #e3e0d8;
+    --accent: #1f5f55;
+    --accent-soft: #e3efec;
+    --free: #eaf4ee;
+    --free-line: #b9d9c4;
+    --busy: #d9d6cf;
+    --warn: #a4442c;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .topbar {
+    display: flex; align-items: center; gap: 16px; padding: 12px 24px;
+    border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5;
+  }
+  .topbar b { font-size: 16px; }
+  .topbar .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--bg); }
+  .switch button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .switch button.on { background: var(--ink); color: #fff; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  .hidden { display: none !important; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 8px; cursor: pointer; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=time], input[type=number], input[type=email], select {
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; width: 100%;
+  }
+  .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 110px; }
+
+  /* ---------- Kundensicht ---------- */
+  .phone {
+    width: 380px; max-width: 100%; margin: 0 auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 28px; padding: 28px 22px; min-height: 640px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.35);
+  }
+  .login-code { letter-spacing: .15em; text-transform: uppercase; text-align: center; font-size: 20px; }
+  .err { color: var(--warn); font-size: 13px; min-height: 18px; margin-top: 6px; }
+  .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 16px; }
+  .day {
+    flex: 0 0 auto; width: 56px; padding: 8px 0; text-align: center; border: 1px solid var(--line);
+    border-radius: 10px; cursor: pointer; background: #fff;
+  }
+  .day small { display: block; color: var(--muted); font-size: 11px; }
+  .day.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .day.on small { color: #cfe3de; }
+  .day.empty { opacity: .4; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .slot { border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 8px; padding: 10px 0; cursor: pointer; }
+  .slot.on { background: var(--accent); color: #fff; }
+  .none { color: var(--muted); font-size: 14px; padding: 16px 0; }
+  .summary { background: var(--accent-soft); border-radius: 10px; padding: 14px; margin: 16px 0; font-size: 14px; }
+  .check { font-size: 13px; display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+  .done-mark { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 26px; margin: 20px auto 12px; }
+
+  /* ---------- Adminsicht ---------- */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .tabs button { border: 0; background: none; padding: 10px 14px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); }
+  .tabs button.on { color: var(--ink); border-color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .week { display: grid; grid-template-columns: 48px repeat(5, 1fr); border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; }
+  .week .head { padding: 8px; font-size: 13px; text-align: center; border-bottom: 1px solid var(--line); background: #fbfaf7; }
+  .week .head small { display: block; color: var(--muted); }
+  .hours { position: relative; border-right: 1px solid var(--line); }
+  .hours span { position: absolute; right: 6px; font-size: 11px; color: var(--muted); transform: translateY(-50%); }
+  .col { position: relative; border-right: 1px solid var(--line); }
+  .col:last-child { border-right: 0; }
+  .col .hl { position: absolute; left: 0; right: 0; border-top: 1px solid #f0eee8; }
+  .blk { position: absolute; left: 4px; right: 4px; border-radius: 6px; font-size: 11px; padding: 3px 6px; overflow: hidden; }
+  .blk.window { background: var(--free); border: 1px dashed var(--free-line); left: 0; right: 0; border-radius: 0; }
+  .blk.private { background: var(--busy); color: #4a4a45; }
+  .blk.buffer {
+    background: repeating-linear-gradient(45deg, #f3e3d9, #f3e3d9 4px, #fbf1ea 4px, #fbf1ea 8px);
+    border-left: 3px solid #d9a184; color: #8a5a42;
+  }
+  .blk.booking { background: var(--accent); color: #fff; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  code { background: var(--bg); padding: 2px 6px; border-radius: 5px; font-size: 13px; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .x { border: 0; background: none; color: var(--muted); cursor: pointer; }
+
+  .notif-row { display: grid; grid-template-columns: 1fr 90px 90px 90px; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .notif-row.h { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .notif-row input { justify-self: start; }
+  .note { font-size: 13px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 10px 12px; margin-top: 14px; }
+  .note b { color: var(--ink); }
+
+  /* Push-Vorschau */
+  .toasts { position: fixed; right: 20px; top: 70px; display: flex; flex-direction: column; gap: 10px; z-index: 20; }
+  .toast {
+    width: 320px; background: rgba(250,250,248,.97); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 14px; box-shadow: 0 12px 30px -15px rgba(0,0,0,.4); font-size: 13px; animation: in .25s ease-out;
+  }
+  .toast .t-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+  .toast b { display: block; font-size: 14px; }
+  @keyframes in { from { transform: translateY(-8px); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <b>Terminbuchung</b>
+  <div class="switch">
+    <button id="sw-kunde" class="on" onclick="setView('kunde')">Kundensicht</button>
+    <button id="sw-admin" onclick="setView('admin')">Deine Ansicht</button>
+  </div>
+  <span class="hint">Mockup – alle Daten nur im Browser. Demo-Zugang: <code>HEIN-7K2Q</code></span>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<main>
+  <!-- ================= KUNDE ================= -->
+  <section id="view-kunde">
+    <div class="phone">
+      <!-- Login -->
+      <div id="k-login">
+        <h1>Termin buchen</h1>
+        <p class="sub">Gib den Zugangscode ein, den du von Marvin bekommen hast.</p>
+        <input id="k-code" type="text" class="login-code" placeholder="XXXX-XXXX" maxlength="9"
+               onkeydown="if(event.key==='Enter')kundeLogin()">
+        <div class="err" id="k-err"></div>
+        <button class="btn" style="width:100%;margin-top:8px" onclick="kundeLogin()">Weiter</button>
+        <p class="sub" style="margin-top:24px;font-size:13px">Kein Code? Frag direkt bei Marvin nach. Ohne Code sind keine Termine sichtbar.</p>
+      </div>
+
+      <!-- Auswahl -->
+      <div id="k-pick" class="hidden">
+        <p class="sub" style="margin:0 0 2px">Hallo <span id="k-name"></span></p>
+        <h1 id="k-service">Termin</h1>
+        <p class="sub" id="k-dur"></p>
+        <div class="days" id="k-days"></div>
+        <div id="k-slots"></div>
+        <div id="k-sum" class="hidden">
+          <div class="summary" id="k-sum-text"></div>
+          <label class="check"><input type="checkbox" id="k-push" checked> Push-Erinnerung auf diesem Gerät erlauben</label>
+          <label class="check"><input type="checkbox" checked disabled> <span>E-Mail-Bestätigung &amp; Erinnerung an <span id="k-mail"></span></span></label>
+          <button class="btn" style="width:100%;margin-top:10px" onclick="buchen()">Verbindlich buchen</button>
+        </div>
+        <button class="btn ghost" style="width:100%;margin-top:18px" onclick="kundeLogout()">Abmelden</button>
+      </div>
+
+      <!-- Bestätigung -->
+      <div id="k-done" class="hidden" style="text-align:center">
+        <div class="done-mark">✓</div>
+        <h1>Gebucht</h1>
+        <p class="sub" id="k-done-text"></p>
+        <div class="summary" style="text-align:left" id="k-done-rem"></div>
+        <button class="btn ghost" style="width:100%" onclick="icsDownload()">In meinen Kalender (.ics)</button>
+        <button class="btn" style="width:100%;margin-top:8px" onclick="kundeShowPick()">Weiteren Termin buchen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ADMIN ================= -->
+  <section id="view-admin" class="hidden">
+    <h1>Deine Ansicht</h1>
+    <p class="sub">Zeiten freigeben, Puffer einstellen, Kunden-Codes verwalten.</p>
+    <div class="tabs">
+      <button class="on" data-tab="woche" onclick="tab('woche')">Woche</button>
+      <button data-tab="kunden" onclick="tab('kunden')">Kunden &amp; Codes</button>
+      <button data-tab="buchungen" onclick="tab('buchungen')">Buchungen</button>
+      <button data-tab="benach" onclick="tab('benach')">Benachrichtigungen &amp; Kalender</button>
+    </div>
+
+    <!-- Woche -->
+    <div id="tab-woche" class="grid2">
+      <div>
+        <div class="week" id="week"></div>
+        <div class="legend">
+          <span><i style="background:var(--free);border:1px dashed var(--free-line)"></i>Freigegeben</span>
+          <span><i style="background:var(--accent)"></i>Gebucht</span>
+          <span><i style="background:repeating-linear-gradient(45deg,#f3e3d9,#f3e3d9 3px,#fbf1ea 3px,#fbf1ea 6px);border-left:2px solid #d9a184"></i>Puffer (für dich geblockt)</span>
+          <span><i style="background:var(--busy)"></i>Privat aus deinem Kalender</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h2>Zeitfenster freigeben</h2>
+          <div class="row">
+            <div><label class="f">Tag</label><select id="w-day"></select></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div><label class="f">Von</label><input id="w-from" type="time" value="09:00" step="900"></div>
+            <div><label class="f">Bis</label><input id="w-to" type="time" value="12:00" step="900"></div>
+          </div>
+          <button class="btn" style="width:100%;margin-top:12px" onclick="addWindow()">Freigeben</button>
+          <div id="w-list" style="margin-top:12px;font-size:13px"></div>
+        </div>
+        <div class="card">
+          <h2>Termin-Regeln</h2>
+          <div class="row">
+            <div><label class="f">Dauer (Min)</label><input id="s-dur" type="number" step="15" min="15" onchange="saveSettings()"></div>
+            <div><label class="f">Raster (Min)</label><input id="s-step" type="number" step="15" min="15" onchange="saveSettings()"></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div><label class="f">Puffer davor</label><input id="s-bb" type="number" step="5" min="0" onchange="saveSettings()"></div>
+            <div><label class="f">Puffer danach</label><input id="s-ba" type="number" step="5" min="0" onchange="saveSettings()"></div>
+          </div>
+          <div class="note">Ein Slot wird nur angezeigt, wenn <b>Termin + beide Puffer</b> frei sind – weder andere Buchungen samt deren Puffer noch private Termine aus deinem Kalender dürfen sich überschneiden.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kunden -->
+    <div id="tab-kunden" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <h2>Neuen Kunden einladen</h2>
+        <div class="row">
+          <div><label class="f">Name</label><input id="c-name" type="text" placeholder="z. B. Anna Schulz"></div>
+          <div><label class="f">E-Mail (für Bestätigung &amp; Erinnerung)</label><input id="c-mail" type="email" placeholder="anna@example.de"></div>
+          <div style="flex:0"><button class="btn" onclick="addCustomer()">Code erzeugen</button></div>
+        </div>
+        <div class="note">Jeder Kunde bekommt einen <b>eigenen Code</b>. So weißt du, wer gebucht hat, und kannst einzelne Zugänge sperren, ohne alle neu zu verteilen. Im echten System zusätzlich als Einladungslink (Code steckt im Link).</div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Name</th><th>E-Mail</th><th>Code</th><th>Buchungen</th><th>Status</th><th></th></tr></thead>
+          <tbody id="c-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Buchungen -->
+    <div id="tab-buchungen" class="hidden">
+      <div class="card">
+        <table>
+          <thead><tr><th>Datum</th><th>Zeit</th><th>Kunde</th><th>Für dich geblockt</th><th>Kalender</th><th></th></tr></thead>
+          <tbody id="b-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Benachrichtigungen -->
+    <div id="tab-benach" class="hidden grid2">
+      <div class="card">
+        <h2>Wann wer benachrichtigt wird</h2>
+        <div class="notif-row h"><span>Ereignis</span><span>Push</span><span>E-Mail</span><span>an</span></div>
+        <div class="notif-row"><span>Neue Buchung</span><input type="checkbox" checked><input type="checkbox" checked><span>dich</span></div>
+        <div class="notif-row"><span>Buchungsbestätigung</span><input type="checkbox" checked><input type="checkbox" checked><span>Kunde</span></div>
+        <div class="notif-row"><span>Erinnerung 24 h vorher</span><input type="checkbox"><input type="checkbox" checked><span>Kunde</span></div>
+        <div class="notif-row"><span>Erinnerung 1 h vorher</span><input type="checkbox" checked><input type="checkbox"><span>Kunde</span></div>
+        <div class="notif-row"><span>Erinnerung 30 min vorher</span><input type="checkbox" checked><input type="checkbox"><span>dich</span></div>
+        <div class="notif-row"><span>Stornierung</span><input type="checkbox" checked><input type="checkbox" checked><span>beide</span></div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn ghost" onclick="demoPush('admin')">Vorschau: Push an dich</button>
+          <button class="btn ghost" onclick="demoPush('kunde')">Vorschau: Erinnerung an Kunde</button>
+        </div>
+        <div class="note"><b>Wichtig zu Push:</b> Auf Android und am Desktop funktioniert Web-Push direkt im Browser. Auf dem <b>iPhone nur</b>, wenn der Kunde die Seite über „Zum Home-Bildschirm“ installiert hat (iOS 16.4+). Deshalb ist E-Mail die verlässliche Grundlage, Push das Extra.</div>
+      </div>
+      <div class="card">
+        <h2>Dein Kalender</h2>
+        <label class="check"><input type="checkbox" checked> Buchungen automatisch eintragen</label>
+        <label class="check"><input type="checkbox" checked> Puffer als eigene Blocker eintragen</label>
+        <label class="check"><input type="checkbox" checked> Private Termine als „belegt“ berücksichtigen</label>
+        <div style="margin-top:12px">
+          <label class="f">Verbunden mit</label>
+          <select><option>Google Kalender</option><option>Apple iCloud (CalDAV)</option><option>Outlook / Microsoft 365</option><option>Nur Abo-Link (.ics)</option></select>
+        </div>
+        <div class="note">Der Abo-Link (.ics) ist am einfachsten, aber Google aktualisiert abonnierte Kalender nur alle paar Stunden. Für sofortige Einträge und das Lesen deiner privaten Termine braucht es die direkte Anbindung.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------------- Daten ---------------- */
+const DAYNAMES = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const GRID_START = 8 * 60, GRID_END = 19 * 60, PX = 0.8; // px pro Minute
+
+function nextMonday() {
+  const d = new Date(); d.setHours(0,0,0,0);
+  const add = ((8 - d.getDay()) % 7) || 7;
+  d.setDate(d.getDate() + add); return d;
+}
+const MON = nextMonday();
+const WEEK = [0,1,2,3,4].map(i => { const d = new Date(MON); d.setDate(MON.getDate()+i); return d; });
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmtDate = d => DAYNAMES[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.';
+const toMin = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
+const toStr = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+const state = {
+  settings: { dur: 60, step: 30, bb: 15, ba: 15 },
+  windows: [
+    { day: iso(WEEK[0]), from: 540, to: 780 },
+    { day: iso(WEEK[1]), from: 840, to: 1080 },
+    { day: iso(WEEK[2]), from: 540, to: 720 },
+    { day: iso(WEEK[3]), from: 600, to: 1020 },
+    { day: iso(WEEK[4]), from: 540, to: 660 },
+  ],
+  privateBusy: [
+    { day: iso(WEEK[1]), from: 900, to: 960, title: 'Zahnarzt' },
+    { day: iso(WEEK[3]), from: 750, to: 810, title: 'Mittag mit Tom' },
+  ],
+  customers: [
+    { name: 'Lena Hein', mail: 'lena@example.de', code: 'HEIN-7K2Q', active: true },
+    { name: 'Jonas Becker', mail: 'jonas@example.de', code: 'BECK-3MXA', active: true },
+    { name: 'Sara Yilmaz', mail: 'sara@example.de', code: 'YILM-9PT4', active: false },
+  ],
+  bookings: [
+    { id: 1, day: iso(WEEK[0]), from: 600, to: 660, code: 'BECK-3MXA' },
+    { id: 2, day: iso(WEEK[3]), from: 660, to: 720, code: 'YILM-9PT4' },
+  ],
+};
+let me = null, pickDay = null, pickSlot = null, lastBooking = null, nextId = 3;
+
+/* ---------------- Kernlogik: freie Slots ---------------- */
+function blockedOf(b) {
+  // Eine Buchung blockiert Termin + Puffer davor und danach
+  return { from: b.from - state.settings.bb, to: b.to + state.settings.ba };
+}
+function overlaps(a, b) { return a.from < b.to && b.from < a.to; }
+
+function freeSlots(day) {
+  const { dur, step, bb, ba } = state.settings;
+  const taken = [
+    ...state.bookings.filter(b => b.day === day).map(blockedOf),
+    ...state.privateBusy.filter(p => p.day === day),
+  ];
+  const out = [];
+  state.windows.filter(w => w.day === day).forEach(w => {
+    for (let t = w.from; t + dur <= w.to; t += step) {
+      const need = { from: t - bb, to: t + dur + ba };
+      if (!taken.some(x => overlaps(need, x))) out.push(t);
+    }
+  });
+  return [...new Set(out)].sort((a,b) => a-b);
+}
+
+/* ---------------- Kundensicht ---------------- */
+function kundeLogin() {
+  const code = document.getElementById('k-code').value.trim().toUpperCase();
+  const c = state.customers.find(x => x.code === code);
+  const err = document.getElementById('k-err');
+  if (!c) { err.textContent = 'Code nicht gefunden.'; return; }
+  if (!c.active) { err.textContent = 'Dieser Zugang ist gesperrt.'; return; }
+  err.textContent = ''; me = c;
+  kundeShowPick();
+}
+function kundeLogout() { me = null; show('k-login'); document.getElementById('k-code').value = ''; }
+function kundeShowPick() {
+  pickSlot = null;
+  document.getElementById('k-name').textContent = me.name.split(' ')[0];
+  document.getElementById('k-mail').textContent = me.mail;
+  document.getElementById('k-dur').textContent = state.settings.dur + ' Minuten';
+  const firstFree = WEEK.find(d => freeSlots(iso(d)).length);
+  pickDay = pickDay && freeSlots(pickDay).length ? pickDay : (firstFree ? iso(firstFree) : iso(WEEK[0]));
+  show('k-pick'); renderKunde();
+}
+function renderKunde() {
+  if (!me) return;
+  document.getElementById('k-days').innerHTML = WEEK.map(d => {
+    const n = freeSlots(iso(d)).length;
+    return `<div class="day ${iso(d)===pickDay?'on':''} ${n?'':'empty'}" onclick="pickDay='${iso(d)}';pickSlot=null;renderKunde()">
+      <small>${DAYNAMES[d.getDay()]}</small><b>${d.getDate()}</b><small>${n ? n+' frei' : '–'}</small></div>`;
+  }).join('');
+  const s = freeSlots(pickDay);
+  document.getElementById('k-slots').innerHTML = s.length
+    ? `<div class="slots">${s.map(t => `<button class="slot ${t===pickSlot?'on':''}" onclick="pickSlot=${t};renderKunde()">${toStr(t)}</button>`).join('')}</div>`
+    : `<div class="none">An diesem Tag ist nichts frei.</div>`;
+  const sum = document.getElementById('k-sum');
+  if (pickSlot !== null && s.includes(pickSlot)) {
+    const d = WEEK.find(x => iso(x) === pickDay);
+    document.getElementById('k-sum-text').innerHTML = `<b>${fmtDate(d)}</b><br>${toStr(pickSlot)} – ${toStr(pickSlot + state.settings.dur)} Uhr`;
+    sum.classList.remove('hidden');
+  } else sum.classList.add('hidden');
+}
+function buchen() {
+  const b = { id: nextId++, day: pickDay, from: pickSlot, to: pickSlot + state.settings.dur, code: me.code };
+  // Doppelt prüfen (im echten System serverseitig in einer Transaktion)
+  if (!freeSlots(pickDay).includes(pickSlot)) { alert('Dieser Slot wurde gerade vergeben.'); renderKunde(); return; }
+  state.bookings.push(b); lastBooking = b;
+  const d = WEEK.find(x => iso(x) === b.day);
+  document.getElementById('k-done-text').textContent = `${fmtDate(d)} um ${toStr(b.from)} Uhr. Bestätigung geht an ${me.mail}.`;
+  const push = document.getElementById('k-push').checked;
+  document.getElementById('k-done-rem').innerHTML =
+    `<b>Erinnerungen</b><br>E-Mail 24 Stunden vorher${push ? '<br>Push 1 Stunde vorher' : ''}`;
+  show('k-done');
+  toast('Push an dich', 'Neue Buchung', `${me.name} · ${fmtDate(d)} ${toStr(b.from)}–${toStr(b.to)} · in Kalender eingetragen`);
+  renderAdmin();
+}
+function icsDownload() {
+  const b = lastBooking; if (!b) return;
+  const st = b.day.replace(/-/g,'') + 'T' + toStr(b.from).replace(':','') + '00';
+  const en = b.day.replace(/-/g,'') + 'T' + toStr(b.to).replace(':','') + '00';
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mockup//DE','BEGIN:VEVENT',
+    'UID:mockup-'+b.id,'DTSTART;TZID=Europe/Berlin:'+st,'DTEND;TZID=Europe/Berlin:'+en,
+    'SUMMARY:Termin bei Marvin','BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Erinnerung','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  a.download = 'termin.ics'; a.click();
+}
+function show(id) { ['k-login','k-pick','k-done'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id)); }
+
+/* ---------------- Adminsicht ---------------- */
+function renderWeek() {
+  const h = (GRID_END - GRID_START) * PX;
+  const y = m => (m - GRID_START) * PX;
+  let html = '<div class="head"></div>' + WEEK.map(d => `<div class="head"><b>${DAYNAMES[d.getDay()]}</b><small>${d.getDate()}.${d.getMonth()+1}.</small></div>`).join('');
+  let hours = '';
+  for (let m = GRID_START; m <= GRID_END; m += 60) hours += `<span style="top:${y(m)}px">${m/60}</span>`;
+  html += `<div class="hours" style="height:${h}px">${hours}</div>`;
+  WEEK.forEach(d => {
+    const day = iso(d); let c = '';
+    for (let m = GRID_START; m < GRID_END; m += 60) c += `<div class="hl" style="top:${y(m)}px"></div>`;
+    state.windows.filter(w => w.day === day).forEach(w =>
+      c += `<div class="blk window" style="top:${y(w.from)}px;height:${(w.to-w.from)*PX}px"></div>`);
+    state.privateBusy.filter(p => p.day === day).forEach(p =>
+      c += `<div class="blk private" style="top:${y(p.from)}px;height:${(p.to-p.from)*PX}px">${p.title}</div>`);
+    state.bookings.filter(b => b.day === day).forEach(b => {
+      const bl = blockedOf(b), cu = state.customers.find(x => x.code === b.code);
+      if (state.settings.bb) c += `<div class="blk buffer" style="top:${y(bl.from)}px;height:${state.settings.bb*PX}px"></div>`;
+      if (state.settings.ba) c += `<div class="blk buffer" style="top:${y(b.to)}px;height:${state.settings.ba*PX}px"></div>`;
+      c += `<div class="blk booking" style="top:${y(b.from)}px;height:${(b.to-b.from)*PX}px"><b>${toStr(b.from)}</b> ${cu ? cu.name : ''}</div>`;
+    });
+    html += `<div class="col" style="height:${h}px">${c}</div>`;
+  });
+  document.getElementById('week').innerHTML = html;
+
+  document.getElementById('w-list').innerHTML = state.windows
+    .slice().sort((a,b) => (a.day+a.from).localeCompare(b.day+b.from))
+    .map((w,i) => { const d = WEEK.find(x => iso(x) === w.day);
+      return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)">
+        <span>${fmtDate(d)} ${toStr(w.from)}–${toStr(w.to)} <span class="pill">${freeSlots(w.day).filter(t=>t>=w.from&&t<w.to).length} frei</span></span>
+        <button class="x" title="Freigabe entfernen" onclick="removeWindow('${w.day}',${w.from})">✕</button></div>`; }).join('');
+}
+function addWindow() {
+  const day = document.getElementById('w-day').value;
+  const from = toMin(document.getElementById('w-from').value), to = toMin(document.getElementById('w-to').value);
+  if (to - from < state.settings.dur) { alert('Das Fenster ist kürzer als ein Termin.'); return; }
+  state.windows.push({ day, from, to }); renderAll();
+}
+function removeWindow(day, from) { state.windows = state.windows.filter(w => !(w.day === day && w.from === from)); renderAll(); }
+function saveSettings() {
+  ['dur','step','bb','ba'].forEach(k => state.settings[k] = Math.max(0, +document.getElementById('s-'+k).value || 0));
+  if (state.settings.step < 5) state.settings.step = 5;
+  // Bestehende Buchungen behalten ihre Länge; neue nutzen die neue Dauer
+  renderAll();
+}
+function renderCustomers() {
+  document.getElementById('c-table').innerHTML = state.customers.map((c,i) => `
+    <tr><td>${c.name}</td><td>${c.mail}</td><td><code>${c.code}</code></td>
+    <td>${state.bookings.filter(b => b.code === c.code).length}</td>
+    <td>${c.active ? '<span class="pill">aktiv</span>' : '<span class="pill" style="background:#f4e3dd;color:var(--warn)">gesperrt</span>'}</td>
+    <td><button class="btn ghost" style="padding:4px 10px" onclick="state.customers[${i}].active=!state.customers[${i}].active;renderAll()">${c.active?'Sperren':'Freischalten'}</button></td></tr>`).join('');
+}
+function addCustomer() {
+  const name = document.getElementById('c-name').value.trim(), mail = document.getElementById('c-mail').value.trim();
+  if (!name || !mail) { alert('Name und E-Mail angeben.'); return; }
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rnd = Array.from({length:4}, () => abc[Math.floor(Math.random()*abc.length)]).join('');
+  const pre = (name.split(' ').pop() + 'XXXX').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  state.customers.unshift({ name, mail, code: pre + '-' + rnd, active: true });
+  document.getElementById('c-name').value = ''; document.getElementById('c-mail').value = '';
+  renderAll();
+}
+function renderBookings() {
+  const rows = state.bookings.slice().sort((a,b) => (a.day+toStr(a.from)).localeCompare(b.day+toStr(b.from)));
+  document.getElementById('b-table').innerHTML = rows.map(b => {
+    const d = WEEK.find(x => iso(x) === b.day), c = state.customers.find(x => x.code === b.code), bl = blockedOf(b);
+    return `<tr><td>${fmtDate(d)}</td><td>${toStr(b.from)}–${toStr(b.to)}</td><td>${c ? c.name : '?'}</td>
+      <td>${toStr(bl.from)}–${toStr(bl.to)}</td><td><span class="pill">eingetragen</span></td>
+      <td><button class="btn ghost" style="padding:4px 10px" onclick="storno(${b.id})">Stornieren</button></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="none">Noch keine Buchungen.</td></tr>';
+}
+function storno(id) {
+  const b = state.bookings.find(x => x.id === id), c = state.customers.find(x => x.code === b.code);
+  state.bookings = state.bookings.filter(x => x.id !== id);
+  toast('E-Mail + Push an Kunde', 'Termin abgesagt', `${c ? c.name : 'Kunde'} wurde informiert. Slot ist wieder frei.`);
+  renderAll();
+}
+function renderAdmin() {
+  const s = state.settings;
+  ['dur','step','bb','ba'].forEach(k => document.getElementById('s-'+k).value = s[k]);
+  document.getElementById('w-day').innerHTML = WEEK.map(d => `<option value="${iso(d)}">${fmtDate(d)}</option>`).join('');
+  renderWeek(); renderCustomers(); renderBookings();
+}
+function renderAll() { renderAdmin(); if (me && !document.getElementById('k-pick').classList.contains('hidden')) renderKunde(); }
+
+/* ---------------- Navigation & Push-Vorschau ---------------- */
+function setView(v) {
+  document.getElementById('view-kunde').classList.toggle('hidden', v !== 'kunde');
+  document.getElementById('view-admin').classList.toggle('hidden', v !== 'admin');
+  document.getElementById('sw-kunde').classList.toggle('on', v === 'kunde');
+  document.getElementById('sw-admin').classList.toggle('on', v === 'admin');
+  if (v === 'kunde' && me) renderKunde();
+}
+function tab(t) {
+  ['woche','kunden','buchungen','benach'].forEach(x => document.getElementById('tab-'+x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+function toast(who, title, text) {
+  const el = document.createElement('div'); el.className = 'toast';
+  el.innerHTML = `<div class="t-head"><span>Terminbuchung · ${who}</span><span>jetzt</span></div><b>${title}</b>${text}`;
+  document.getElementById('toasts').prepend(el);
+  setTimeout(() => el.remove(), 6000);
+}
+function demoPush(who) {
+  const b = state.bookings[0], d = b && WEEK.find(x => iso(x) === b.day), c = b && state.customers.find(x => x.code === b.code);
+  if (!b) { toast('Info', 'Keine Buchung', 'Lege erst eine Buchung an.'); return; }
+  if (who === 'admin') toast('Push an dich', 'In 30 Minuten', `${c.name} · ${toStr(b.from)} Uhr`);
+  else toast('Push an ' + c.name, 'Erinnerung: Termin in 1 Stunde', `${fmtDate(d)} um ${toStr(b.from)} Uhr bei Marvin`);
+}
+
+renderAdmin();
+</script>
+</body>
+</html>
