@@ -74,3 +74,20 @@ describe('Zeiträume eingeben', () => {
     expect(() => parseRanges('09:00-12:00, 11:00-13:00')).toThrow();
   });
 });
+
+describe('Ausnahmen für einzelne Tage', () => {
+  const run = (overrides: Record<string, [number, number][]>, day = '2026-12-07') =>
+    computeSlots({ rules, timezone: TZ, schedule, overrides, busy: [], now, fromDay: day, days: 1 })[0].slots.map(s => s.label);
+  it('ersetzen den Wochenplan an diesem Tag', () => {
+    expect(run({ '2026-12-07': [[840, 960]] })).toEqual(['14:00', '14:30', '15:00']);
+  });
+  it('leere Ausnahme sperrt den Tag', () => {
+    expect(run({ '2026-12-07': [] })).toEqual([]);
+  });
+  it('öffnen auch Tage, die laut Wochenplan zu sind (Samstag)', () => {
+    expect(run({ '2026-12-12': [[600, 720]] }, '2026-12-12')).toEqual(['10:00', '10:30', '11:00']);
+  });
+  it('andere Tage bleiben unverändert', () => {
+    expect(run({ '2026-12-08': [] })).toHaveLength(7);
+  });
+});

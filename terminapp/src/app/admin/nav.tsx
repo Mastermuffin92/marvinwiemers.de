@@ -6,6 +6,7 @@ const ITEMS = [
   { href: '/admin', label: 'Buchungen' },
   { href: '/admin/arten', label: 'Terminarten' },
   { href: '/admin/links', label: 'Private Links' },
+  { href: '/admin/codes', label: 'Kunden-Codes' },
   { href: '/admin/verfuegbarkeit', label: 'Verfügbarkeit' },
   { href: '/admin/kalender', label: 'Kalender' },
   { href: '/admin/einstellungen', label: 'Einstellungen' },

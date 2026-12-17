@@ -10,6 +10,8 @@ export interface SlotRules {
 }
 
 export interface ScheduleRange { weekday: number; startMin: number; endMin: number }
+/** Ausnahmen je Tag (YYYY-MM-DD): ersetzen den Wochenplan; leere Liste = Tag gesperrt */
+export type Overrides = Record<string, [number, number][]>;
 export interface Interval { start: Date; end: Date }
 
 export interface Slot { start: string; label: string }
@@ -35,6 +37,7 @@ export function computeSlots(opts: {
   rules: SlotRules;
   timezone: string;
   schedule: ScheduleRange[];
+  overrides?: Overrides;
   busy: Interval[];
   now: Date;
   fromDay: string;
@@ -50,7 +53,9 @@ export function computeSlots(opts: {
     const slots: Slot[] = [];
     const ahead = daysBetween(today, day);
     if (ahead >= 0 && ahead <= rules.maxDays) {
-      const ranges = schedule.filter(r => r.weekday === weekday(day)).sort((a, b) => a.startMin - b.startMin);
+      const ranges = (opts.overrides?.[day]
+        ? opts.overrides[day].map(([startMin, endMin]) => ({ startMin, endMin }))
+        : schedule.filter(r => r.weekday === weekday(day))).sort((a, b) => a.startMin - b.startMin);
       for (const r of ranges) {
         for (let t = r.startMin; t + rules.duration <= r.endMin; t += rules.step) {
           const start = zonedToUtc(day, t, timezone);

@@ -6,8 +6,9 @@ import { bookAction } from './actions';
 import ActionForm from '../action-form';
 import SlotPicker, { dayParts, endLabel } from './slot-picker';
 
-export default function BookingWidget({ days, token, slug, duration, privacyUrl }: {
+export default function BookingWidget({ days, token, slug, duration, privacyUrl, viaCode, prefill }: {
   days: DaySlots[]; token?: string; slug?: string; duration: number; privacyUrl?: string;
+  viaCode?: boolean; prefill?: { name: string; email: string };
 }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(bookAction, null);
@@ -15,7 +16,7 @@ export default function BookingWidget({ days, token, slug, duration, privacyUrl 
   const [day, setDay] = useState(first?.day ?? days[0]?.day);
   const [start, setStart] = useState<string | null>(null);
   // Eingaben bleiben erhalten, auch wenn der Kunde nach einem Fehler einen anderen Slot wählt
-  const [fields, setFields] = useState({ name: '', email: '', note: '' });
+  const [fields, setFields] = useState({ name: prefill?.name ?? '', email: prefill?.email ?? '', note: '' });
   const bind = (k: keyof typeof fields) => ({ value: fields[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setFields(f => ({ ...f, [k]: e.target.value })) });
 
   // Nach einem Fehler (z. B. Slot gerade vergeben) die freien Zeiten neu laden
@@ -38,6 +39,7 @@ export default function BookingWidget({ days, token, slug, duration, privacyUrl 
           <input type="hidden" name="start" value={chosen.start} />
           {token && <input type="hidden" name="token" value={token} />}
           {slug && <input type="hidden" name="slug" value={slug} />}
+          {viaCode && <input type="hidden" name="mode" value="code" />}
           <div className="field"><label className="f" htmlFor="name">Name</label>
             <input id="name" name="name" type="text" autoComplete="name" required maxLength={120} {...bind('name')} /></div>
           <div className="field"><label className="f" htmlFor="email">E-Mail</label>

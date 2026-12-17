@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { requireUser } from '@/lib/auth';
 import { one, query } from '@/lib/db';
 import { smtpConfigured } from '@/lib/mail';
+import { vapidPublicKey } from '@/lib/push';
+import PushButton from '../../push-button';
 import { formatDay, hm, utcToZoned } from '@/lib/time';
 import { retentionDays } from '@/lib/worker';
 import { SettingsForm, TestMailForm, type Settings } from './form';
@@ -45,6 +47,11 @@ export default async function SettingsPage() {
               ? <p className="small"><span className="pill">aktiv</span> E-Mails gehen über den eingerichteten SMTP-Server raus.</p>
               : <p className="small"><span className="pill warn">nicht eingerichtet</span> Ohne SMTP-Zugang werden E-Mails nur ins Server-Log geschrieben. Trag <code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code> und <code>MAIL_FROM</code> in die <code>.env</code> ein.</p>}
             <TestMailForm />
+          </div>
+          <div className="card">
+            <h2>Push aufs Handy</h2>
+            <p className="small muted">Bei neuen Buchungen, Absagen, Verschiebungen, vor Terminen und bei Kalender-Störungen. Auf jedem Gerät einzeln aktivieren.</p>
+            <PushButton vapidKey={vapidPublicKey()} mode="host" />
           </div>
           <div className="card">
             <h2>Datenschutz</h2>

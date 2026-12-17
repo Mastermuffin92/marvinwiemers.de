@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getManageInfo } from '@/lib/booking';
 import { formatDateTimeLong, hm, utcToZoned } from '@/lib/time';
+import { vapidPublicKey } from '@/lib/push';
+import PushButton from '../../push-button';
 import CancelForm from '../cancel-form';
 
 export const metadata: Metadata = { title: 'Dein Termin' };
@@ -44,6 +46,7 @@ export default async function BookedPage({ params, searchParams }: {
         {!cancelled && <>
           <p className="small muted">Eine Bestätigung kommt per E-Mail. Speicher dir diese Seite – hier kannst du den Termin später verwalten.</p>
           <a className="btn ghost block" href={`/gebucht/${b.ref}/termin.ics`}>In meinen Kalender (.ics)</a>
+          <div style={{ marginTop: 8 }}><PushButton vapidKey={vapidPublicKey()} mode="booking" refId={b.ref} /></div>
           <div className="stack" style={{ marginTop: 16, gap: 8 }}>
             {info.canReschedule && <Link className="btn ghost block" href={`/gebucht/${b.ref}/verschieben`}>Termin verschieben</Link>}
             {info.canCancel && <CancelForm refId={b.ref} label={`Termin am ${formatDateTimeLong(new Date(b.start_at), b.host_timezone)}`} />}

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 // Alle Seiten lesen aktuelle Daten aus der Datenbank: nie vorab statisch erzeugen.
@@ -7,7 +7,13 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Termine',
   robots: { index: false, follow: false },
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  // Auf dem iPhone „Zum Home-Bildschirm“ → läuft als App, nur dann sind Push-Benachrichtigungen möglich
+  appleWebApp: { capable: true, title: 'Termine', statusBarStyle: 'default' },
 };
+
+export const viewport: Viewport = { themeColor: '#1f5f55' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

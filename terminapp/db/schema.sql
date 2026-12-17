@@ -159,3 +159,75 @@ CREATE TABLE IF NOT EXISTS busy_times (
   span      tstzrange NOT NULL
 );
 CREATE INDEX IF NOT EXISTS busy_times_span ON busy_times USING gist (source_id, span);
+
+-- ---------- Stufe 4: Ausnahmen, Blocker, Codes, Push ----------
+-- Ausnahme für einen einzelnen Tag: ersetzt den Wochenplan an diesem Tag.
+-- Eine Zeile ohne Zeiten (start_min NULL) = ganzer Tag nicht buchbar.
+CREATE TABLE IF NOT EXISTS date_overrides (
+  id        serial PRIMARY KEY,
+  user_id   int  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day       date NOT NULL,
+  start_min int CHECK (start_min BETWEEN 0 AND 1440),
+  end_min   int CHECK (end_min BETWEEN 0 AND 1440),
+  CHECK ((start_min IS NULL AND end_min IS NULL) OR end_min > start_min)
+);
+CREATE INDEX IF NOT EXISTS date_overrides_user_day ON date_overrides (user_id, day);
+
+-- Blocker: beliebiger Zeitraum, in dem nichts gebucht werden kann (z. B. Urlaub, Arzttermin)
+CREATE TABLE IF NOT EXISTS blocks (
+  id         serial PRIMARY KEY,
+  user_id    int NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  span       tstzrange NOT NULL,
+  title      text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS blocks_span ON blocks USING gist (user_id, span);
+
+-- Kunden-Codes: ein Code pro Kunde, mehrfach nutzbar, gilt für ausgewählte Terminarten.
+-- Gespeichert wird nur der Hash – der Code wird beim Anlegen einmal angezeigt.
+CREATE TABLE IF NOT EXISTS access_codes (
+  id           serial PRIMARY KEY,
+  user_id      int  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash    text NOT NULL UNIQUE,
+  name         text NOT NULL,
+  email        text NOT NULL DEFAULT '',
+  active       boolean NOT NULL DEFAULT true,
+  uses         int  NOT NULL DEFAULT 0,
+  last_used_at timestamptz,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS access_code_types (
+  code_id       int NOT NULL REFERENCES access_codes(id) ON DELETE CASCADE,
+  event_type_id int NOT NULL REFERENCES event_types(id) ON DELETE CASCADE,
+  PRIMARY KEY (code_id, event_type_id)
+);
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS access_code_id int REFERENCES access_codes(id) ON DELETE SET NULL;
+
+-- Push-Benachrichtigungen (Web Push). Ein Abo gehört entweder einem Gastgeber
+-- (alle seine Benachrichtigungen) oder einer Buchung (Erinnerungen für den Kunden).
+CREATE TABLE IF NOT EXISTS push_subs (
+  id         serial PRIMARY KEY,
+  user_id    int REFERENCES users(id) ON DELETE CASCADE,
+  booking_id int REFERENCES bookings(id) ON DELETE CASCADE,
+  endpoint   text NOT NULL,
+  p256dh     text NOT NULL,
+  auth       text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((user_id IS NULL) <> (booking_id IS NULL)),
+  UNIQUE (endpoint, user_id, booking_id)
+);
+CREATE TABLE IF NOT EXISTS pushes (
+  id          serial PRIMARY KEY,
+  sub_id      int NOT NULL REFERENCES push_subs(id) ON DELETE CASCADE,
+  title       text NOT NULL,
+  body        text NOT NULL,
+  url         text NOT NULL DEFAULT '/',
+  status      text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sending', 'sent', 'failed')),
+  attempts    int  NOT NULL DEFAULT 0,
+  last_error  text,
+  next_try_at timestamptz NOT NULL DEFAULT now(),
+  locked_at   timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  sent_at     timestamptz
+);
+CREATE INDEX IF NOT EXISTS pushes_due ON pushes (next_try_at) WHERE status = 'pending';

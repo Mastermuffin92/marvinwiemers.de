@@ -19,6 +19,15 @@ if (!process.env.APP_SECRET && existsSync(join(root, '.env'))) {
   console.log('✓ APP_SECRET in .env angelegt.');
 }
 
+// Schlüssel für Push-Benachrichtigungen (VAPID) einmalig erzeugen
+if (!process.env.VAPID_PRIVATE_KEY && existsSync(join(root, '.env'))) {
+  const webpush = await import('web-push');
+  const k = webpush.generateVAPIDKeys();
+  appendFileSync(join(root, '.env'), `\n# Push-Benachrichtigungen – automatisch erzeugt, nicht ändern (sonst müssen alle Geräte Push neu aktivieren)\nVAPID_PUBLIC_KEY=${k.publicKey}\nVAPID_PRIVATE_KEY=${k.privateKey}\n`);
+  process.env.VAPID_PUBLIC_KEY = k.publicKey; process.env.VAPID_PRIVATE_KEY = k.privateKey;
+  console.log('✓ Push-Schlüssel in .env angelegt.');
+}
+
 const { DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME = 'Admin', ADMIN_TIMEZONE = 'Europe/Berlin' } = process.env;
 if (!DATABASE_URL) { console.error('DATABASE_URL fehlt (siehe .env.example).'); process.exit(1); }
 

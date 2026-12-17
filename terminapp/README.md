@@ -3,7 +3,7 @@
 Eigene Terminbuchung: Du gibst Zeiten frei, Kunden buchen über persönliche Links,
 vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 
-**Stand: Stufe 3** (siehe `../terminapp-mockup/PLAN.md`)
+**Stand: Stufe 4** (siehe `../terminapp-mockup/PLAN.md`)
 
 | Funktion | Stand |
 |---|---|
@@ -24,7 +24,9 @@ vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 | Andere Kalender lesen: Abo-Link (.ics: Google, Outlook, …) und CalDAV (iCloud, Nextcloud, …), alle 10 Min. | ✓ |
 | Pro Kalender „Konflikte prüfen“ und „Ganztägige ignorieren“, Warn-E-Mail wenn Abgleich 6 Std. scheitert | ✓ |
 | Google/Microsoft per Anmeldung (OAuth) statt Abo-Link | offen |
-| Codes pro Kunde, Blocker, freie Tage, Push | Stufe 4 |
+| Ausnahmen für einzelne Tage (andere Zeiten oder frei), Blocker über beliebige Zeiträume | ✓ |
+| Kunden-Codes: Code auf der Startseite eingeben → freigegebene Terminarten, Name/E-Mail vorausgefüllt | ✓ |
+| Push aufs Handy (installierbare Web-App): Gastgeber bei Buchung/Absage/Erinnerung/Kalenderstörung, Kunden als Erinnerung | ✓ |
 | Mehrere Gastgeber | Stufe 5 |
 
 ## Lokal starten
@@ -67,6 +69,9 @@ src/lib/worker.ts       Hintergrund: Erinnerungen, Versand mit Wiederholung, Lö
 src/lib/ical.ts         .ics lesen → nur belegte Zeiträume (Serien, Ausnahmen, Zeitzonen)
 src/lib/calendars.ts    Abo-Links und CalDAV abgleichen, Fehlerwarnung
 src/lib/secret.ts       Verschlüsselung der Kalender-Zugänge (APP_SECRET)
+src/lib/codes.ts        Kunden-Codes (nur Hash gespeichert)
+src/lib/push.ts         Web Push (VAPID-Schlüssel von `npm run setup`)
+public/sw.js            Service Worker für Push
 src/instrumentation.ts  startet den Hintergrund beim Serverstart
 src/app/admin/…         Gastgeber-Bereich
 src/app/b/[token]       Buchen über privaten Link
@@ -88,6 +93,12 @@ keine Titel. Abo-Links und Passwörter liegen verschlüsselt in der Datenbank; d
 wird von `npm run setup` in der `.env` erzeugt. **Nicht ändern oder verlieren** – sonst müssen alle Kalender
 neu verbunden werden. Kann ein Kalender nicht gelesen werden, bleiben die zuletzt bekannten Termine
 blockiert (lieber ein Slot zu wenig als eine Doppelbuchung).
+
+## Push
+
+`npm run setup` legt `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` in der `.env` an (nicht ändern). Push gibt es nur über
+**HTTPS**. Auf dem iPhone erst „Teilen → Zum Home-Bildschirm“, die App von dort öffnen und dann Push aktivieren
+(Einstellungen bzw. Kunden auf ihrer Terminseite).
 
 ## Hinweise für den Betrieb
 

@@ -5,6 +5,7 @@ import { query, transaction } from './db';
 import { syncDueSources } from './calendars';
 import { enqueueFor } from './emails';
 import { sendMail, type SendFn } from './mail';
+import { processPushes } from './push';
 
 const MAX_ATTEMPTS = 8;
 
@@ -70,6 +71,7 @@ export async function cleanup(now = new Date()): Promise<{ bookings: number; ema
   const e = await query(
     `DELETE FROM emails WHERE created_at < $1::timestamptz - make_interval(days => LEAST($2, 30)) AND status IN ('sent', 'logged', 'skipped', 'failed') RETURNING id`, [now, days]);
   await query(`DELETE FROM sessions WHERE expires_at < $1`, [now]);
+  await query(`DELETE FROM pushes WHERE created_at < $1::timestamptz - interval '30 days' AND status IN ('sent', 'failed')`, [now]);
   return { bookings: b.length, emails: e.length };
 }
 
@@ -86,6 +88,7 @@ export function startWorker(intervalMs = 30_000) {
       await syncDueSources();
       await enqueueDueReminders();
       await processOutbox();
+      await processPushes();
       if (Date.now() - lastCleanup > 3_600_000) {
         lastCleanup = Date.now();
         const r = await cleanup();

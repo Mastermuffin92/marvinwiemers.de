@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { one, pool, query, transaction } from './db';
 import { enqueueFor } from './emails';
-import { computeSlots, isSlotFree, type DaySlots, type Interval, type ScheduleRange, type SlotRules } from './slots';
+import { computeSlots, isSlotFree, type DaySlots, type Interval, type Overrides, type ScheduleRange, type SlotRules } from './slots';
 import { utcToZoned } from './time';
 import { randomToken } from './tokens';
 
@@ -53,17 +53,30 @@ async function loadAvailabilityInput(db: Db, hostId: number, from: Date, to: Dat
      UNION ALL
      -- Termine aus verbundenen Kalendern (nur Quellen mit „Konflikte prüfen“)
      SELECT lower(t.span), upper(t.span) FROM busy_times t JOIN cal_sources s ON s.id = t.source_id
-     WHERE s.user_id = $1 AND s.check_conflicts AND t.span && tstzrange($2, $3)`, [hostId, from, to, excludeBookingId])).rows as Interval[];
-  return { schedule, busy };
+     WHERE s.user_id = $1 AND s.check_conflicts AND t.span && tstzrange($2, $3)
+     UNION ALL
+     -- Blocker (Urlaub, Arzttermin …)
+     SELECT lower(span), upper(span) FROM blocks WHERE user_id = $1 AND span && tstzrange($2, $3)`, [hostId, from, to, excludeBookingId])).rows as Interval[];
+  // Ausnahmen für einzelne Tage (Tage großzügig gewählt, Zeitzonen-Rand egal)
+  const ov = (await db.query(
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day, start_min, end_min FROM date_overrides
+     WHERE user_id = $1 AND day BETWEEN ($2::timestamptz - interval '2 days')::date AND ($3::timestamptz + interval '2 days')::date`,
+    [hostId, from, to])).rows as { day: string; start_min: number | null; end_min: number | null }[];
+  const overrides: Overrides = {};
+  for (const o of ov) {
+    overrides[o.day] ??= [];
+    if (o.start_min !== null && o.end_min !== null) overrides[o.day].push([o.start_min, o.end_min]);
+  }
+  return { schedule, busy, overrides };
 }
 
 /** Freie Slots einer Terminart für die nächsten Tage (bis zur maximalen Vorausbuchung, höchstens 60 Tage). */
 export async function availableSlots(t: EventTypeWithHost, now = new Date(), excludeBookingId = 0): Promise<DaySlots[]> {
   const days = Math.min(t.max_days + 1, 60);
   const from = new Date(now.getTime() - 86_400_000), to = new Date(now.getTime() + (days + 1) * 86_400_000);
-  const { schedule, busy } = await loadAvailabilityInput(pool, t.host_id, from, to, excludeBookingId);
+  const { schedule, busy, overrides } = await loadAvailabilityInput(pool, t.host_id, from, to, excludeBookingId);
   return computeSlots({
-    rules: rulesOf(t), timezone: t.host_timezone, schedule, busy, now,
+    rules: rulesOf(t), timezone: t.host_timezone, schedule, overrides, busy, now,
     fromDay: utcToZoned(now, t.host_timezone).day, days,
   });
 }
@@ -86,7 +99,7 @@ function validateInput(i: BookingInput) {
  * Link sperren und prüfen → Slot erneut prüfen → Buchung anlegen → Link-Nutzung hochzählen.
  * Die Datenbank-Regel `no_overlap` fängt zusätzlich gleichzeitige Buchungen ab.
  */
-export async function book(opts: { eventTypeId: number; linkToken?: string; input: BookingInput; now?: Date }): Promise<{ ref: string }> {
+export async function book(opts: { eventTypeId: number; linkToken?: string; codeId?: number; input: BookingInput; now?: Date }): Promise<{ ref: string }> {
   const now = opts.now ?? new Date();
   const clean = validateInput(opts.input);
 
@@ -104,12 +117,23 @@ export async function book(opts: { eventTypeId: number; linkToken?: string; inpu
         `SELECT e.*, u.timezone AS host_timezone FROM event_types e JOIN users u ON u.id = e.host_id WHERE e.id = $1 AND NOT e.archived`,
         [opts.eventTypeId])).rows[0] as (EventType & { host_timezone: string }) | undefined;
       if (!t) throw new BookingError('Diese Terminart gibt es nicht mehr.');
-      if (t.access === 'link' && !link) throw new BookingError('Für diese Terminart brauchst du einen persönlichen Link.');
+      let code: { id: number; name: string } | null = null;
+      if (opts.codeId) {
+        code = (await c.query(
+          `SELECT a.id, a.name FROM access_codes a JOIN access_code_types x ON x.code_id = a.id
+           WHERE a.id = $1 AND a.active AND x.event_type_id = $2 FOR UPDATE OF a`, [opts.codeId, opts.eventTypeId])).rows[0] ?? null;
+        if (!code) throw new BookingError('Dein Code gilt nicht (mehr) für diese Terminart.');
+      }
+      if (t.access === 'link' && !link && !code) throw new BookingError('Für diese Terminart brauchst du einen persönlichen Link.');
 
       const { id } = await insertBooking(c, t, opts.input.start, now, {
-        ...clean, via: link ? 'Link · ' + link.label : 'öffentlich', linkId: link?.id ?? null,
+        ...clean, via: link ? 'Link · ' + link.label : code ? 'Code · ' + code.name : 'öffentlich', linkId: link?.id ?? null,
       });
       if (link) await c.query('UPDATE private_links SET used = used + 1 WHERE id = $1', [link.id]);
+      if (code) {
+        await c.query('UPDATE access_codes SET uses = uses + 1, last_used_at = $2 WHERE id = $1', [code.id, now]);
+        await c.query('UPDATE bookings SET access_code_id = $2 WHERE id = $1', [id, code.id]);
+      }
       // E-Mails landen in derselben Transaktion im Ausgang: keine Buchung ohne Bestätigung und umgekehrt
       await enqueueFor(c, id, ['confirm_customer', 'new_host']);
       return { ref: (await c.query('SELECT ref FROM bookings WHERE id = $1', [id])).rows[0].ref as string };
@@ -130,9 +154,9 @@ function friendlyOverlap(e: unknown) {
 async function insertBooking(c: Db, t: EventType & { host_timezone: string }, start: Date, now: Date,
   d: { name: string; email: string; note: string; via: string; linkId: number | null;
     rescheduledFrom?: number; icalUid?: string; icalSeq?: number }) {
-  const { schedule, busy } = await loadAvailabilityInput(c, t.host_id,
+  const { schedule, busy, overrides } = await loadAvailabilityInput(c, t.host_id,
     new Date(start.getTime() - 86_400_000), new Date(start.getTime() + 86_400_000));
-  if (!isSlotFree({ rules: rulesOf(t), timezone: t.host_timezone, schedule, busy, now, start })) {
+  if (!isSlotFree({ rules: rulesOf(t), timezone: t.host_timezone, schedule, overrides, busy, now, start })) {
     throw new BookingError('Diese Uhrzeit ist leider nicht mehr frei. Bitte wähle eine andere.');
   }
   const end = new Date(start.getTime() + t.duration * 60_000);

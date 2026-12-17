@@ -3,7 +3,8 @@
 // schickt sie nur noch ab.
 import type { PoolClient } from 'pg';
 import { buildIcs } from './ics';
-import { formatDateTimeLong, hm, utcToZoned } from './time';
+import { enqueuePush, type PushMessage } from './push';
+import { formatDateTimeLong, formatDay, hm, utcToZoned } from './time';
 
 type Db = Pick<PoolClient, 'query'>;
 
@@ -15,7 +16,7 @@ export type MailKind =
   | 'sync_error' | 'test';
 
 export interface MailBooking {
-  id: number; ref: string; start_at: Date; end_at: Date; name: string; email: string; note: string; via: string;
+  id: number; host_id: number; ref: string; start_at: Date; end_at: Date; name: string; email: string; note: string; via: string;
   cancel_reason: string; cancelled_by: string | null; ical_uid: string | null; ical_seq: number;
   event_title: string; location: string; host_name: string; host_email: string; host_timezone: string;
   notify_host: boolean; cancel_cutoff_h: number; allow_customer_cancel: boolean; allow_customer_reschedule: boolean;
@@ -23,7 +24,7 @@ export interface MailBooking {
 
 export async function loadMailBooking(db: Db, id: number): Promise<MailBooking> {
   const r = await db.query(
-    `SELECT b.id, b.ref, b.start_at, b.end_at, b.name, b.email, b.note, b.via, b.cancel_reason, b.cancelled_by, b.ical_uid, b.ical_seq,
+    `SELECT b.id, b.host_id, b.ref, b.start_at, b.end_at, b.name, b.email, b.note, b.via, b.cancel_reason, b.cancelled_by, b.ical_uid, b.ical_seq,
             e.title AS event_title, e.location, u.name AS host_name, u.email AS host_email, u.timezone AS host_timezone,
             u.notify_host, u.cancel_cutoff_h, u.allow_customer_cancel, u.allow_customer_reschedule
      FROM bookings b JOIN event_types e ON e.id = b.event_type_id JOIN users u ON u.id = b.host_id WHERE b.id = $1`, [id]);
@@ -131,10 +132,29 @@ export async function enqueueMail(db: Db, mail: Mail, bookingId: number | null) 
 }
 
 /** Lädt die Buchung, erzeugt die genannten E-Mails und stellt sie in den Ausgang. */
+/** Kurzfassung für Push-Benachrichtigungen. Wer bekommt was: Gastgeber-Geräte bzw. Geräte, die der Kunde für diese Buchung angemeldet hat. */
+function pushFor(kind: MailKind, b: MailBooking): { to: 'host' | 'customer'; msg: PushMessage } | null {
+  const z = utcToZoned(new Date(b.start_at), b.host_timezone);
+  const short = `${formatDay(z.day)} ${hm(z.minutes)} Uhr`;
+  const admin = `${baseUrl()}/admin`, manage = manageUrl(b.ref);
+  switch (kind) {
+    case 'new_host': return { to: 'host', msg: { title: `Neue Buchung: ${b.name}`, body: `${b.event_title} · ${short}`, url: admin } };
+    case 'reschedule_host': return { to: 'host', msg: { title: `Verschoben: ${b.name}`, body: `Jetzt ${short} · ${b.event_title}`, url: admin } };
+    case 'cancel_host': return { to: 'host', msg: { title: `Abgesagt: ${b.name}`, body: `${short} ist wieder frei`, url: admin } };
+    case 'reminder_host': return { to: 'host', msg: { title: `Gleich: ${b.event_title}`, body: `mit ${b.name} · ${short}`, url: admin } };
+    case 'reminder_customer': return { to: 'customer', msg: { title: `Erinnerung: ${b.event_title}`, body: `${short} bei ${b.host_name}${b.location ? ' · ' + b.location : ''}`, url: manage } };
+    case 'cancel_customer':
+      return b.cancelled_by === 'host' ? { to: 'customer', msg: { title: 'Termin abgesagt', body: `${b.host_name} musste ${short} absagen.`, url: manage } } : null;
+    default: return null;
+  }
+}
+
 export async function enqueueFor(db: Db, bookingId: number, kinds: MailKind[], extra: { oldStart?: Date } = {}, now = new Date()) {
   const b = await loadMailBooking(db, bookingId);
   for (const k of kinds) {
     const m = render(k, b, extra, now);
     if (m) await enqueueMail(db, m, bookingId);
+    const p = pushFor(k, b);
+    if (p) await enqueuePush(db, p.to === 'host' ? { userId: b.host_id } : { bookingId }, p.msg);
   }
 }

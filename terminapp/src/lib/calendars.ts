@@ -4,6 +4,7 @@ import { DAVClient } from 'tsdav';
 import { one, query, transaction } from './db';
 import { baseUrl, enqueueMail } from './emails';
 import { mergeIntervals, parseBusy } from './ical';
+import { enqueuePush } from './push';
 import { decrypt, encrypt } from './secret';
 import type { Interval } from './slots';
 
@@ -161,8 +162,9 @@ async function warnIfStale(id: number, now: Date) {
       `UPDATE cal_sources s SET error_notified_at = $2 FROM users u
        WHERE s.id = $1 AND u.id = s.user_id AND s.error_notified_at IS NULL AND s.check_conflicts
          AND COALESCE(s.last_ok_at, s.created_at) < $2::timestamptz - make_interval(hours => $3)
-       RETURNING s.name, s.last_error, u.email, u.name AS user_name`, [id, now, STALE_HOURS])).rows[0];
+       RETURNING s.name, s.last_error, u.id AS user_id, u.email, u.name AS user_name`, [id, now, STALE_HOURS])).rows[0];
     if (!s) return;
+    await enqueuePush(c, { userId: s.user_id }, { title: 'Kalender-Abgleich gestört', body: `„${s.name}“ blockiert gerade keine Zeiten.`, url: `${baseUrl()}/admin/kalender` });
     await enqueueMail(c, {
       kind: 'sync_error', to: s.email,
       subject: `Kalender „${s.name}“ wird nicht mehr abgeglichen`,
