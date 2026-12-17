@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth';
 import { addCaldavSources, addIcsSource, CalendarError, discoverCalendars, syncSource } from '@/lib/calendars';
+import { ensureFeedToken, removeWrittenEvents, rewriteAll } from '@/lib/calwrite';
 import { one, query } from '@/lib/db';
 import { secretConfigured } from '@/lib/secret';
 
@@ -70,6 +71,13 @@ export async function toggleSourceAction(form: FormData) {
   if (!id) return;
   const field = str(form, 'field');
   if (field === 'check_conflicts') await query('UPDATE cal_sources SET check_conflicts = NOT check_conflicts WHERE id = $1', [id]);
+  if (field === 'write_bookings') {
+    // Nur ein Kalender bekommt die Buchungen; die anderen werden dabei abgeschaltet (Einträge dort werden entfernt)
+    const user = await requireUser();
+    await query(
+      `UPDATE cal_sources SET write_bookings = (id = $1 AND NOT write_bookings), write_retry_at = NULL
+       WHERE user_id = $2 AND kind = 'caldav' AND (id = $1 OR write_bookings)`, [id, user.id]);
+  }
   if (field === 'ignore_all_day') {
     await query('UPDATE cal_sources SET ignore_all_day = NOT ignore_all_day WHERE id = $1', [id]);
     await syncSource(id, new Date(), true);
@@ -85,6 +93,22 @@ export async function syncNowAction(form: FormData) {
 
 export async function deleteSourceAction(form: FormData) {
   const id = await own(form);
-  if (id) await query('DELETE FROM cal_sources WHERE id = $1', [id]);
+  if (id) {
+    await removeWrittenEvents(id);
+    await query('DELETE FROM cal_sources WHERE id = $1', [id]);
+  }
+  revalidatePath('/admin/kalender');
+}
+
+export async function feedAction(form: FormData) {
+  const user = await requireUser();
+  await ensureFeedToken(user.id, form.get('renew') === '1');
+  revalidatePath('/admin/kalender');
+}
+
+export async function detailsAction() {
+  const user = await requireUser();
+  await query('UPDATE users SET cal_details = NOT cal_details WHERE id = $1', [user.id]);
+  await rewriteAll(user.id);
   revalidatePath('/admin/kalender');
 }

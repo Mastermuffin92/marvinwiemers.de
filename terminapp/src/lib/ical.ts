@@ -1,5 +1,6 @@
 // Liest Kalenderdaten (iCalendar/.ics) und liefert nur die belegten Zeiträume.
 // Titel, Orte und Teilnehmer werden bewusst nicht übernommen (Datensparsamkeit).
+import { UID_SUFFIX } from './ics';
 import ICAL from 'ical.js';
 import { isValidTimeZone, zonedToUtc } from './time';
 import type { Interval } from './slots';
@@ -62,6 +63,9 @@ export function parseBusy(icsText: string, o: ParseOptions): Interval[] {
     const masters = new Map<string, ICAL.Event>();
     const exceptions: ICAL.Component[] = [];
     for (const ve of cal.getAllSubcomponents('vevent')) {
+      // Eigene Einträge (Buchungen, die diese App eingetragen hat) blockieren nicht zusätzlich –
+      // sonst würde z. B. eine abgesagte Buchung bis zum nächsten Abgleich weiter blockieren.
+      if (String(ve.getFirstPropertyValue('uid') ?? '').endsWith(UID_SUFFIX)) continue;
       if (ve.hasProperty('recurrence-id')) exceptions.push(ve);
       else masters.set(String(ve.getFirstPropertyValue('uid') ?? Math.random()), new ICAL.Event(ve));
     }

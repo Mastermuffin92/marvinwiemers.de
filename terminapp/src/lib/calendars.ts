@@ -20,7 +20,7 @@ export interface CaldavSecret extends CaldavAccount { calendarUrl: string }
 
 export interface CalSource {
   id: number; user_id: number; kind: 'ics' | 'caldav'; name: string; host_hint: string;
-  check_conflicts: boolean; ignore_all_day: boolean;
+  check_conflicts: boolean; ignore_all_day: boolean; write_bookings: boolean; write_error: string | null;
   last_try_at: Date | null; last_ok_at: Date | null; last_error: string | null; created_at: Date;
 }
 
@@ -211,8 +211,9 @@ export async function addCaldavSources(userId: number, account: CaldavAccount, p
   return results;
 }
 
-export const listSources = (userId: number) => query<CalSource & { upcoming: number }>(
-  `SELECT s.id, s.user_id, s.kind, s.name, s.host_hint, s.check_conflicts, s.ignore_all_day, s.last_try_at, s.last_ok_at, s.last_error, s.created_at,
+export const listSources = (userId: number) => query<CalSource & { upcoming: number; written: number }>(
+  `SELECT s.id, s.user_id, s.kind, s.name, s.host_hint, s.check_conflicts, s.ignore_all_day, s.write_bookings, s.write_error, s.last_try_at,
+     (SELECT count(*)::int FROM cal_events ce WHERE ce.source_id = s.id) AS written, s.last_ok_at, s.last_error, s.created_at,
      (SELECT count(*)::int FROM busy_times b WHERE b.source_id = s.id AND b.span && tstzrange(now(), now() + interval '30 days')) AS upcoming
    FROM cal_sources s WHERE s.user_id = $1 ORDER BY s.created_at`, [userId]);
 

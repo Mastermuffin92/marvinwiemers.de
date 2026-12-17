@@ -3,7 +3,7 @@
 Eigene Terminbuchung: Du gibst Zeiten frei, Kunden buchen über persönliche Links,
 vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 
-**Stand: Stufe 5** (siehe `../terminapp-mockup/PLAN.md`)
+**Stand: Stufe 6** (siehe `../terminapp-mockup/PLAN.md`)
 
 | Funktion | Stand |
 |---|---|
@@ -30,7 +30,10 @@ vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 | Team: Personen hinzufügen (Einmal-Passwort), sperren, Admin/Mitglied, eigenes Passwort ändern | ✓ |
 | Terminart pro Person, **reihum** (wer frei ist, gleichmäßig verteilt) oder **gemeinsam** (alle müssen frei sein) | ✓ |
 | Jede Person mit eigener Verfügbarkeit, Zeitzone, Kalendern, Erinnerungen und Push | ✓ |
-| Termine in andere Kalender **schreiben** (CalDAV/Google) | offen |
+| Buchungen in deinen Kalender: direkt per CalDAV (iCloud, Nextcloud) – Absagen werden wieder entfernt | ✓ |
+| Abo-Adresse (.ics) mit deinen Buchungen für jeden Kalender (Google, Outlook, Apple) | ✓ |
+| Kundendaten im Kalender abschaltbar (dann nur Terminart und Uhrzeit) | ✓ |
+| Google direkt beschreiben (OAuth) | offen |
 
 ## Lokal starten
 
@@ -44,6 +47,17 @@ npm run dev               # http://localhost:3000
 ```
 
 Danach: anmelden → **Verfügbarkeit** prüfen → **Terminarten** anpassen → unter **Private Links** einen Link erzeugen und verschicken.
+
+## Buchungen im eigenen Kalender
+
+Unter **Kalender → Deine Buchungen in deinem Kalender**:
+
+- **Direkt eintragen:** Bei einem verbundenen iCloud-/CalDAV-Kalender „Buchungen eintragen“ einschalten.
+  Der Hintergrund trägt neue Buchungen innerhalb einer Minute ein und löscht abgesagte wieder.
+  Nur ein Kalender pro Person; Ausschalten entfernt die Einträge. Beim Lesen dieses Kalenders werden
+  die eigenen Einträge übersprungen (sie blockieren ja schon als Buchung).
+- **Abo-Adresse:** geheime Adresse `/feed/<token>.ics`, in jedem Kalender abonnierbar. Nur so aktuell,
+  wie der Kalender sie abruft (Google: teils mehrere Stunden). „Neue Adresse“ macht die alte ungültig.
 
 ## Team
 
@@ -88,6 +102,8 @@ src/lib/calendars.ts    Abo-Links und CalDAV abgleichen, Fehlerwarnung
 src/lib/secret.ts       Verschlüsselung der Kalender-Zugänge (APP_SECRET)
 src/lib/codes.ts        Kunden-Codes (nur Hash gespeichert)
 src/lib/push.ts         Web Push (VAPID-Schlüssel von `npm run setup`)
+src/lib/calwrite.ts     Buchungen in CalDAV-Kalender schreiben, Abo-Adresse
+src/app/feed/[token]    Abo-Adresse (.ics)
 public/sw.js            Service Worker für Push
 src/instrumentation.ts  startet den Hintergrund beim Serverstart
 src/app/admin/…         Gastgeber-Bereich

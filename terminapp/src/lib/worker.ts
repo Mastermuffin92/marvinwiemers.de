@@ -6,6 +6,7 @@ import { syncDueSources } from './calendars';
 import { enqueueFor } from './emails';
 import { sendMail, type SendFn } from './mail';
 import { processPushes } from './push';
+import { processCalWrites } from './calwrite';
 
 const MAX_ATTEMPTS = 8;
 
@@ -97,6 +98,7 @@ export function startWorker(intervalMs = 30_000) {
       await enqueueDueReminders();
       await processOutbox();
       await processPushes();
+      await processCalWrites();
       if (Date.now() - lastCleanup > 3_600_000) {
         lastCleanup = Date.now();
         const r = await cleanup();

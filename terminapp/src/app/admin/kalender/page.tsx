@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import { requireUser } from '@/lib/auth';
 import { listSources, SYNC_MINUTES, upcomingBusy } from '@/lib/calendars';
+import { feedUrl } from '@/lib/calwrite';
+import { one } from '@/lib/db';
 import { secretConfigured } from '@/lib/secret';
 import { formatDay, hm, utcToZoned } from '@/lib/time';
 import ConfirmButton from '../confirm-button';
-import { deleteSourceAction, syncNowAction, toggleSourceAction } from './actions';
+import { deleteSourceAction, detailsAction, feedAction, syncNowAction, toggleSourceAction } from './actions';
+import CopyButton from '../links/copy-button';
 import { CaldavForm, IcsForm } from './forms';
 
 export const metadata: Metadata = { title: 'Kalender' };
@@ -32,12 +35,16 @@ export default async function CalendarsPage() {
   const user = await requireUser();
   const sources = await listSources(user.id);
   const busy = await upcomingBusy(user.id, 7);
+  const me = (await one<{ feed_token: string | null; cal_details: boolean }>('SELECT feed_token, cal_details FROM users WHERE id = $1', [user.id]))!;
+  const feed = me.feed_token ? feedUrl(me.feed_token) : null;
+  const writer = sources.find(s => s.write_bookings);
+  const hasCaldav = sources.some(s => s.kind === 'caldav');
   const at = (d: Date) => { const z = utcToZoned(new Date(d), user.timezone); return { day: formatDay(z.day), time: hm(z.minutes) }; };
 
   return (
     <>
       <h1>Kalender</h1>
-      <p className="sub">Termine aus deinen anderen Kalendern blockieren Buchungszeiten. Abgleich alle {SYNC_MINUTES} Minuten, nur lesend – in deine Kalender wird nichts eingetragen.</p>
+      <p className="sub">Termine aus deinen anderen Kalendern blockieren Buchungszeiten. Abgleich alle {SYNC_MINUTES} Minuten. Eingetragen wird nur, wenn du es unten einschaltest.</p>
       {!secretConfigured() && <div className="alert err">APP_SECRET fehlt in der <code>.env</code>. Führe einmal <code>npm run setup</code> aus und starte die App neu, sonst können keine Kalender gespeichert werden.</div>}
 
       <div className="card table-wrap" style={{ marginBottom: 18 }}>
@@ -59,6 +66,10 @@ export default async function CalendarsPage() {
                   <td>
                     <Toggle id={s.id} field="check_conflicts" on={s.check_conflicts} label="Konflikte prüfen" />
                     <Toggle id={s.id} field="ignore_all_day" on={s.ignore_all_day} label="Ganztägige ignorieren" />
+                    {s.kind === 'caldav' && <Toggle id={s.id} field="write_bookings" on={s.write_bookings} label="Buchungen eintragen" />}
+                    {s.kind === 'caldav' && (s.write_bookings || s.written > 0) && (s.write_error
+                      ? <div className="small" style={{ color: 'var(--danger, #a33)', maxWidth: 260 }}>Eintragen klappt nicht: {s.write_error}</div>
+                      : <div className="small muted">{s.write_bookings ? `${s.written} Buchung(en) eingetragen` : `entferne ${s.written} Eintrag/Einträge …`}</div>)}
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <form action={syncNowAction} style={{ display: 'inline' }}><input type="hidden" name="id" value={s.id} />
@@ -71,6 +82,38 @@ export default async function CalendarsPage() {
             })}</tbody>
           </table>
         )}
+      </div>
+
+      <div className="card" style={{ marginBottom: 18 }}>
+        <h2>Deine Buchungen in deinem Kalender</h2>
+        <div className="grid2 even" style={{ gap: 18 }}>
+          <div>
+            <h3 style={{ margin: '0 0 4px' }}>Direkt eintragen <span className="small muted">(iCloud, Nextcloud …)</span></h3>
+            <p className="small" style={{ marginTop: 0 }}>
+              {writer ? <>Neue Buchungen erscheinen in <b>„{writer.name}“</b> innerhalb einer Minute, Absagen verschwinden wieder.</>
+                : hasCaldav ? <>Schalte oben bei einem iCloud/CalDAV-Kalender <b>„Buchungen eintragen“</b> ein.</>
+                : <>Verbinde unten einen iCloud/CalDAV-Kalender und schalte dort „Buchungen eintragen“ ein.</>}
+            </p>
+            <p className="small muted" style={{ margin: 0 }}>Google lässt sich so (noch) nicht beschreiben – dafür die Abo-Adresse nehmen.</p>
+          </div>
+          <div>
+            <h3 style={{ margin: '0 0 4px' }}>Abo-Adresse <span className="small muted">(jeder Kalender)</span></h3>
+            {feed ? <>
+              <p className="small" style={{ marginTop: 0, wordBreak: 'break-all' }}><code>{feed}</code> <CopyButton text={feed} /></p>
+              <p className="small muted">iPhone/Mac: <a href={feed.replace(/^https?:/, 'webcal:')}>hier tippen</a> oder Einstellungen → Kalender → Accounts → Kalenderabo hinzufügen. Google: Weitere Kalender → „Per URL“. Google aktualisiert Abos nur alle paar Stunden.</p>
+              <form action={feedAction}><input type="hidden" name="renew" value="1" />
+                <ConfirmButton className="btn ghost sm" message="Neue Adresse erzeugen? Die alte funktioniert dann nicht mehr und muss im Kalender ersetzt werden.">Neue Adresse (alte ungültig)</ConfirmButton></form>
+            </> : <>
+              <p className="small" style={{ marginTop: 0 }}>Eine geheime Adresse, die du in jedem Kalender abonnieren kannst. Nur lesend, nicht sofort aktuell.</p>
+              <form action={feedAction}><button className="btn ghost sm">Abo-Adresse erzeugen</button></form>
+            </>}
+          </div>
+        </div>
+        <form action={detailsAction} className="toggle" style={{ marginTop: 14 }}>
+          <button className={me.cal_details ? 'switch on' : 'switch'} role="switch" aria-checked={me.cal_details} aria-label="Kundennamen im Kalender zeigen"><span /></button>
+          <span className="small">Kundenname, E-Mail und Nachricht im Kalender zeigen</span>
+        </form>
+        <p className="small muted" style={{ margin: '6px 0 0' }}>Aus: nur Terminart und Uhrzeit. Liegt dein Kalender bei Apple oder Google, landen sonst Kundendaten dort.</p>
       </div>
 
       {sources.length > 0 && (

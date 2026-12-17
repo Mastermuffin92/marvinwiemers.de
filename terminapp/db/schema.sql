@@ -275,3 +275,22 @@ CREATE OR REPLACE FUNCTION can_manage_type(type_id int, uid int) RETURNS boolean
       OR EXISTS (SELECT 1 FROM event_types WHERE id = type_id AND host_id = uid)
       OR EXISTS (SELECT 1 FROM event_type_hosts WHERE event_type_id = type_id AND user_id = uid)
 $$ LANGUAGE sql STABLE;
+
+-- ---------- Stufe 6: Buchungen in Kalender schreiben ----------
+-- Abo-Adresse (.ics) mit den eigenen Buchungen; Kundennamen darin optional
+ALTER TABLE users ADD COLUMN IF NOT EXISTS feed_token text UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cal_details boolean NOT NULL DEFAULT true;
+-- Höchstens ein CalDAV-Kalender pro Person bekommt die Buchungen eingetragen
+ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_bookings boolean NOT NULL DEFAULT false;
+ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_error text;
+ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_retry_at timestamptz;
+ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_locked_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS cal_sources_one_writer ON cal_sources (user_id) WHERE write_bookings;
+-- Welche Buchung liegt in welchem Kalender (zum späteren Löschen bei Absage)
+CREATE TABLE IF NOT EXISTS cal_events (
+  source_id  int  NOT NULL REFERENCES cal_sources(id) ON DELETE CASCADE,
+  booking_id int  NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  url        text NOT NULL,
+  written_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (source_id, booking_id)
+);

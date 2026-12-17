@@ -168,3 +168,21 @@ describe('parseBusy', () => {
     expect(() => parseBusy('<html>Login</html>', opts)).toThrow();
   });
 });
+
+describe('eigene Einträge und Zeilenfaltung (Stufe 6)', async () => {
+  const { buildIcs, fold } = await import('../src/lib/ics');
+  it('Einträge dieser App blockieren beim Lesen nicht zusätzlich', () => {
+    const own = buildIcs({ uid: 'abc-h1', start: new Date('2031-03-05T09:00:00Z'), end: new Date('2031-03-05T10:00:00Z'), summary: 'Massage', invite: false });
+    expect(parseBusy(own, opts)).toEqual([]);
+    const other = own.replace('UID:abc-h1@termine', 'UID:fremd@example.com');
+    expect(parseBusy(other, opts)).toHaveLength(1);
+  });
+  it('lange Zeilen werden gefaltet, ohne Umlaute zu zerteilen, und bleiben lesbar', () => {
+    const line = 'DESCRIPTION:' + 'Ölmassage für Anna Müller – bitte klingeln. '.repeat(6);
+    const f = fold(line);
+    for (const part of f.split('\r\n')) expect(Buffer.byteLength(part)).toBeLessThanOrEqual(75);
+    expect(f.split('\r\n').map((p, i) => i ? p.slice(1) : p).join('')).toBe(line);
+    const ics = buildIcs({ uid: 'x', start: new Date('2031-03-05T09:00:00Z'), end: new Date('2031-03-05T10:00:00Z'), summary: 'S', description: line.slice(12) });
+    expect(ics).toContain('\r\n ');
+  });
+});
