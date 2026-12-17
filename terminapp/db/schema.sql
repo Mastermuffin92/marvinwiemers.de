@@ -1,4 +1,4 @@
--- Termin-App, Stufe 1
+-- Termin-App (Stufe 1 + 2)
 -- Alle Zeitpunkte in UTC (timestamptz). Wochenpläne in Minuten ab Mitternacht,
 -- bezogen auf die Zeitzone des Gastgebers.
 
@@ -87,3 +87,48 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 
 CREATE INDEX IF NOT EXISTS bookings_host_start ON bookings (host_id, start_at);
+
+-- ---------- Stufe 2: E-Mails, Erinnerungen, Absagen durch Kunden ----------
+-- Nachträglich ergänzte Spalten: ADD COLUMN IF NOT EXISTS, damit `npm run setup`
+-- auch eine bestehende Datenbank aus Stufe 1 aktualisiert.
+
+-- Einstellungen pro Gastgeber (0 = aus)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_customer_h int NOT NULL DEFAULT 24 CHECK (reminder_customer_h BETWEEN 0 AND 168);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_host_h     int NOT NULL DEFAULT 2  CHECK (reminder_host_h BETWEEN 0 AND 168);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_host         boolean NOT NULL DEFAULT true;
+-- Kunden dürfen bis so viele Stunden vor Beginn selbst absagen/verschieben
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cancel_cutoff_h     int NOT NULL DEFAULT 24 CHECK (cancel_cutoff_h BETWEEN 0 AND 720);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_customer_cancel     boolean NOT NULL DEFAULT true;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_customer_reschedule boolean NOT NULL DEFAULT true;
+
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminded_customer_at timestamptz;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminded_host_at     timestamptz;
+-- host | customer | reschedule
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancelled_by  text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancel_reason text NOT NULL DEFAULT '';
+-- Beim Verschieben zeigt die neue Buchung auf die alte
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS rescheduled_from int REFERENCES bookings(id) ON DELETE SET NULL;
+-- Kalender-Kennung bleibt beim Verschieben gleich, damit Kalender den Eintrag ersetzen statt verdoppeln
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS ical_uid text;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS ical_seq int NOT NULL DEFAULT 0;
+
+-- Ausgang: jede E-Mail wird zuerst hier gespeichert (in derselben Transaktion wie
+-- die Buchung) und dann im Hintergrund verschickt – mit Wiederholungen bei Fehlern.
+CREATE TABLE IF NOT EXISTS emails (
+  id          serial PRIMARY KEY,
+  booking_id  int REFERENCES bookings(id) ON DELETE CASCADE,
+  kind        text NOT NULL,
+  to_addr     text NOT NULL,
+  subject     text NOT NULL,
+  body_text   text NOT NULL,
+  ics         text,
+  status      text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sending', 'sent', 'logged', 'failed', 'skipped')),
+  attempts    int  NOT NULL DEFAULT 0,
+  last_error  text,
+  next_try_at timestamptz NOT NULL DEFAULT now(),
+  locked_at   timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  sent_at     timestamptz
+);
+CREATE INDEX IF NOT EXISTS emails_due ON emails (next_try_at) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS bookings_rescheduled_from ON bookings (rescheduled_from);

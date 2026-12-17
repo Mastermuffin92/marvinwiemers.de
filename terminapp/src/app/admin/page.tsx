@@ -3,7 +3,6 @@ import { requireUser } from '@/lib/auth';
 import { listBookings } from '@/lib/booking';
 import { formatDay, hm, utcToZoned } from '@/lib/time';
 import { cancelBookingAction } from './actions';
-import ConfirmButton from './confirm-button';
 
 const FILTERS = { upcoming: 'Kommende', past: 'Vergangene', cancelled: 'Abgesagte' } as const;
 type Filter = keyof typeof FILTERS;
@@ -18,7 +17,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <h1>Buchungen</h1>
-      <p className="sub">Absagen gibt den Slot sofort wieder frei. Benachrichtigungen an Kunden kommen in Stufe 2 – bis dahin sag bitte selbst Bescheid.</p>
+      <p className="sub">Absagen gibt den Slot sofort wieder frei, der Kunde bekommt automatisch eine E-Mail.</p>
       <nav className="tabs" aria-label="Filter">
         {(Object.keys(FILTERS) as Filter[]).map(k =>
           <Link key={k} href={k === 'upcoming' ? '/admin' : `/admin?f=${k}`} className={k === f ? 'on' : ''}>{FILTERS[k]}</Link>)}
@@ -41,12 +40,20 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     <td><span className="pill grey">{b.via}</span></td>
                     <td style={{ textAlign: 'right' }}>
                       {b.status === 'confirmed' && f === 'upcoming' && (
-                        <form action={cancelBookingAction}>
-                          <input type="hidden" name="id" value={b.id} />
-                          <ConfirmButton className="btn danger sm" message={`Termin von ${b.name} am ${s.day} um ${s.time} absagen?`}>Absagen</ConfirmButton>
-                        </form>
+                        <details className="cancel">
+                          <summary className="btn danger sm">Absagen</summary>
+                          <form action={cancelBookingAction}>
+                            <input type="hidden" name="id" value={b.id} />
+                            <label className="f" htmlFor={`r${b.id}`}>Grund für {b.name} (optional)</label>
+                            <input id={`r${b.id}`} name="reason" type="text" maxLength={500} placeholder="z. B. krank" />
+                            <button className="btn danger sm">Absagen &amp; Kunde informieren</button>
+                          </form>
+                        </details>
                       )}
-                      {b.status === 'cancelled' && <span className="pill warn">abgesagt</span>}
+                      {b.status === 'cancelled' && <>
+                        <span className="pill warn">{b.cancelled_by === 'customer' ? 'vom Kunden abgesagt' : 'abgesagt'}</span>
+                        {b.cancel_reason && <div className="small muted">{b.cancel_reason}</div>}
+                      </>}
                     </td>
                   </tr>
                 );

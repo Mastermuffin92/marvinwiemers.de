@@ -2,7 +2,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
-import { cancelBooking } from '@/lib/booking';
+import { BookingError, cancelBooking } from '@/lib/booking';
+import { sendMail } from '@/lib/mail';
 import { one, query, transaction } from '@/lib/db';
 import { isValidTimeZone, parseRanges } from '@/lib/time';
 import { randomToken } from '@/lib/tokens';
@@ -31,8 +32,52 @@ function slugify(s: string) {
 /* ---------- Buchungen ---------- */
 export async function cancelBookingAction(form: FormData) {
   const user = await requireUser();
-  await cancelBooking(user.id, Number(form.get('id')));
+  try {
+    await cancelBooking(user.id, Number(form.get('id')), String(form.get('reason') ?? '').trim());
+  } catch (e) {
+    if (!(e instanceof BookingError)) throw e;
+  }
   revalidatePath('/admin');
+}
+
+/* ---------- Einstellungen ---------- */
+export async function saveSettingsAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await query(
+      `UPDATE users SET reminder_customer_h = $1, reminder_host_h = $2, notify_host = $3,
+         cancel_cutoff_h = $4, allow_customer_cancel = $5, allow_customer_reschedule = $6 WHERE id = $7`,
+      [int(form, 'reminder_customer_h', 'Erinnerung Kunde', 0, 168), int(form, 'reminder_host_h', 'Erinnerung für dich', 0, 168),
+        form.get('notify_host') === 'on', int(form, 'cancel_cutoff_h', 'Frist', 0, 720),
+        form.get('allow_customer_cancel') === 'on', form.get('allow_customer_reschedule') === 'on', user.id]);
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath('/admin/einstellungen');
+  return { ok: 'Gespeichert. Gilt auch für bereits gebuchte Termine.' };
+}
+
+export async function testMailAction(_prev: FormState, _form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  // Direkt senden (nicht über den Ausgang), damit ein Fehler sofort sichtbar ist
+  const mail = {
+    to: user.email, subject: 'Test-E-Mail deiner Termin-App',
+    text: `Hallo ${user.name},\n\nwenn du das liest, funktioniert der E-Mail-Versand.\n\nDiese E-Mail wurde automatisch verschickt.`,
+  };
+  let status: 'sent' | 'logged' | 'failed', error: string | null = null;
+  try {
+    status = await sendMail(mail);
+  } catch (e) {
+    status = 'failed'; error = message(e).slice(0, 500);
+  }
+  await query(
+    `INSERT INTO emails (kind, to_addr, subject, body_text, status, attempts, last_error, sent_at)
+     VALUES ('test', $1, $2, $3, $4, 1, $5, CASE WHEN $4 = 'failed' THEN NULL ELSE now() END)`,
+    [mail.to, mail.subject, mail.text, status, error]);
+  revalidatePath('/admin/einstellungen');
+  if (status === 'sent') return { ok: `Verschickt an ${user.email}. Schau in dein Postfach (auch in den Spam-Ordner).` };
+  if (status === 'logged') return { ok: 'Kein SMTP eingerichtet: Die E-Mail steht nur im Server-Log.' };
+  return { error: `Versand fehlgeschlagen: ${error}` };
 }
 
 /* ---------- Terminarten ---------- */

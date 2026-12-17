@@ -1,0 +1,102 @@
+// Hintergrund-Arbeit: Erinnerungen fällig stellen, Ausgang abarbeiten, alte Daten löschen.
+// Alle Schritte sind so gebaut, dass auch zwei laufende Server-Instanzen nichts doppelt tun
+// (atomare UPDATEs bzw. FOR UPDATE SKIP LOCKED).
+import { query, transaction } from './db';
+import { enqueueFor } from './emails';
+import { sendMail, type SendFn } from './mail';
+
+const MAX_ATTEMPTS = 8;
+
+/** Erinnerungen für Termine, die jetzt im Erinnerungsfenster liegen, in den Ausgang stellen. */
+export async function enqueueDueReminders(now = new Date()): Promise<number> {
+  let count = 0;
+  for (const who of ['customer', 'host'] as const) {
+    const col = who === 'customer' ? 'reminded_customer_at' : 'reminded_host_at';
+    const hours = who === 'customer' ? 'reminder_customer_h' : 'reminder_host_h';
+    await transaction(async c => {
+      // Nur Termine, die VOR dem Erinnerungsfenster gebucht wurden – wer 3 Stunden vorher bucht,
+      // hat gerade erst die Bestätigung bekommen und braucht keine zusätzliche Erinnerung.
+      const rows = (await c.query(
+        `UPDATE bookings b SET ${col} = $1 FROM users u
+         WHERE u.id = b.host_id AND b.status = 'confirmed' AND b.${col} IS NULL AND u.${hours} > 0
+           AND b.start_at > $1 AND b.start_at <= $1::timestamptz + make_interval(hours => u.${hours})
+           AND b.created_at <= b.start_at - make_interval(hours => u.${hours})
+         RETURNING b.id`, [now])).rows as { id: number }[];
+      for (const r of rows) await enqueueFor(c, r.id, [who === 'customer' ? 'reminder_customer' : 'reminder_host'], {}, now);
+      count += rows.length;
+    });
+  }
+  return count;
+}
+
+/** Wartende E-Mails verschicken. Fehler → später erneut (1, 2, 4 … Minuten), nach 8 Versuchen `failed`. */
+export async function processOutbox(send: SendFn = sendMail, now = new Date(), batch = 20): Promise<{ sent: number; failed: number }> {
+  // Hängengebliebene Versuche (Server während des Versands abgestürzt) wieder freigeben
+  await query(`UPDATE emails SET status = 'pending' WHERE status = 'sending' AND locked_at < $1::timestamptz - interval '10 minutes'`, [now]);
+  const jobs = await query<{ id: number; to_addr: string; subject: string; body_text: string; ics: string | null; attempts: number }>(
+    `UPDATE emails SET status = 'sending', locked_at = $1, attempts = attempts + 1
+     WHERE id IN (SELECT id FROM emails WHERE status = 'pending' AND next_try_at <= $1 ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED)
+     RETURNING id, to_addr, subject, body_text, ics, attempts`, [now, batch]);
+  let sent = 0, failed = 0;
+  jobs.sort((a, b) => a.id - b.id); // RETURNING liefert keine feste Reihenfolge
+  for (const j of jobs) {
+    try {
+      const result = await send({ to: j.to_addr, subject: j.subject, text: j.body_text, ics: j.ics });
+      await query(`UPDATE emails SET status = $2, sent_at = $3, last_error = NULL WHERE id = $1`, [j.id, result, now]);
+      sent++;
+    } catch (e) {
+      const msg = (e instanceof Error ? e.message : String(e)).slice(0, 500);
+      const final = j.attempts >= MAX_ATTEMPTS;
+      await query(
+        `UPDATE emails SET status = $2, last_error = $3, next_try_at = $4::timestamptz + make_interval(mins => $5) WHERE id = $1`,
+        [j.id, final ? 'failed' : 'pending', msg, now, 2 ** (j.attempts - 1)]);
+      if (final) { failed++; console.error(`[mail] endgültig fehlgeschlagen (#${j.id} an ${j.to_addr}): ${msg}`); }
+    }
+  }
+  return { sent, failed };
+}
+
+export const retentionDays = () => {
+  const n = Number(process.env.RETENTION_DAYS || 90);
+  return Number.isInteger(n) && n >= 1 ? n : 90;
+};
+
+/** Datensparsamkeit: Buchungen (samt E-Mails) X Tage nach dem Termin löschen, verschickte E-Mails nach 30 Tagen. */
+export async function cleanup(now = new Date()): Promise<{ bookings: number; emails: number }> {
+  const days = retentionDays();
+  const b = await query(
+    `DELETE FROM bookings WHERE end_at < $1::timestamptz - make_interval(days => $2) RETURNING id`, [now, days]);
+  const e = await query(
+    `DELETE FROM emails WHERE created_at < $1::timestamptz - make_interval(days => LEAST($2, 30)) AND status IN ('sent', 'logged', 'skipped', 'failed') RETURNING id`, [now, days]);
+  await query(`DELETE FROM sessions WHERE expires_at < $1`, [now]);
+  return { bookings: b.length, emails: e.length };
+}
+
+/* ---------- Schleife ---------- */
+const g = globalThis as unknown as { __terminWorker?: NodeJS.Timeout };
+
+export function startWorker(intervalMs = 30_000) {
+  if (g.__terminWorker || !process.env.DATABASE_URL) return;
+  let running = false, lastCleanup = 0;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await enqueueDueReminders();
+      await processOutbox();
+      if (Date.now() - lastCleanup > 3_600_000) {
+        lastCleanup = Date.now();
+        const r = await cleanup();
+        if (r.bookings) console.log(`[aufräumen] ${r.bookings} alte Buchung(en) gelöscht`);
+      }
+    } catch (e) {
+      console.error('[worker]', e);
+    } finally {
+      running = false;
+    }
+  };
+  g.__terminWorker = setInterval(tick, intervalMs);
+  g.__terminWorker.unref?.();
+  setTimeout(tick, 2_000).unref?.();
+  console.log('[worker] gestartet: E-Mails, Erinnerungen, Aufräumen');
+}
