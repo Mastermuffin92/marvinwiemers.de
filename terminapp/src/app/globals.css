@@ -96,3 +96,17 @@ details.cancel summary { list-style: none; }
 details.cancel summary::-webkit-details-marker { display: none; }
 details.cancel[open] summary { margin-bottom: 8px; }
 details.cancel form { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+
+/* Kalender */
+.grid2.even { grid-template-columns: 1fr 1fr; }
+@media (max-width: 900px) { .grid2.even { grid-template-columns: 1fr; } }
+.help summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
+.help p { font-size: 13px; margin: 8px 0; }
+.toggle { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.switch { width: 34px; height: 20px; border-radius: 999px; border: 0; background: var(--line); position: relative; cursor: pointer; padding: 0; flex: 0 0 auto; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch.on { background: var(--accent); }
+.switch.on span { left: 17px; }
+.busy-list { list-style: none; margin: 0; padding: 0; columns: 2; font-size: 14px; }
+.busy-list li { padding: 3px 0; break-inside: avoid; }
+@media (max-width: 700px) { .busy-list { columns: 1; } }

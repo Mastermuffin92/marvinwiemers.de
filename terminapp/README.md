@@ -3,7 +3,7 @@
 Eigene Terminbuchung: Du gibst Zeiten frei, Kunden buchen über persönliche Links,
 vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 
-**Stand: Stufe 2** (siehe `../terminapp-mockup/PLAN.md`)
+**Stand: Stufe 3** (siehe `../terminapp-mockup/PLAN.md`)
 
 | Funktion | Stand |
 |---|---|
@@ -21,7 +21,9 @@ vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 | Kunden sagen selbst ab oder verschieben (Frist einstellbar, abschaltbar) | ✓ |
 | Absage durch dich mit Grund, Kunde wird informiert | ✓ |
 | Automatisches Löschen 90 Tage nach dem Termin | ✓ |
-| Andere Kalender auslesen (Google, iCloud, Outlook, .ics) | Stufe 3 |
+| Andere Kalender lesen: Abo-Link (.ics: Google, Outlook, …) und CalDAV (iCloud, Nextcloud, …), alle 10 Min. | ✓ |
+| Pro Kalender „Konflikte prüfen“ und „Ganztägige ignorieren“, Warn-E-Mail wenn Abgleich 6 Std. scheitert | ✓ |
+| Google/Microsoft per Anmeldung (OAuth) statt Abo-Link | offen |
 | Codes pro Kunde, Blocker, freie Tage, Push | Stufe 4 |
 | Mehrere Gastgeber | Stufe 5 |
 
@@ -42,7 +44,7 @@ Danach: anmelden → **Verfügbarkeit** prüfen → **Terminarten** anpassen →
 
 ```bash
 npm test                                                   # Zeitzonen- und Slot-Logik
-TEST_DATABASE_URL=postgres://…/termin_test npm test        # zusätzlich Buchen gegen echte DB (Datenbank wird geleert!)
+TEST_DATABASE_URL=postgres://…/termin_test npm test        # zusätzlich Buchen, E-Mails, Kalenderabgleich gegen echte DB (wird geleert!)
 ```
 
 Geprüft wird u. a.: Puffer zwischen Buchungen, Mindestvorlauf, Zeitumstellung, Link-Limits und -Ablauf,
@@ -62,6 +64,9 @@ src/lib/auth.ts         Login, Sitzungen
 src/lib/emails.ts       E-Mail-Texte, Einstellen in den Ausgang (Tabelle `emails`)
 src/lib/mail.ts         SMTP-Versand (ohne SMTP: nur Server-Log)
 src/lib/worker.ts       Hintergrund: Erinnerungen, Versand mit Wiederholung, Löschfrist
+src/lib/ical.ts         .ics lesen → nur belegte Zeiträume (Serien, Ausnahmen, Zeitzonen)
+src/lib/calendars.ts    Abo-Links und CalDAV abgleichen, Fehlerwarnung
+src/lib/secret.ts       Verschlüsselung der Kalender-Zugänge (APP_SECRET)
 src/instrumentation.ts  startet den Hintergrund beim Serverstart
 src/app/admin/…         Gastgeber-Bereich
 src/app/b/[token]       Buchen über privaten Link
@@ -75,6 +80,14 @@ Ohne SMTP-Zugang läuft alles, E-Mails werden aber nur ins Server-Log geschriebe
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` in `.env` setzen und unter
 **Einstellungen → Test-E-Mail** prüfen. E-Mails landen zuerst in der Datenbank (in derselben Transaktion
 wie die Buchung) und werden alle 30 Sekunden verschickt; bei Fehlern bis zu 8 Versuche mit wachsendem Abstand.
+
+## Kalender
+
+Unter **Kalender** verbindest du andere Kalender. Gespeichert werden nur Beginn und Ende von Terminen,
+keine Titel. Abo-Links und Passwörter liegen verschlüsselt in der Datenbank; der Schlüssel `APP_SECRET`
+wird von `npm run setup` in der `.env` erzeugt. **Nicht ändern oder verlieren** – sonst müssen alle Kalender
+neu verbunden werden. Kann ein Kalender nicht gelesen werden, bleiben die zuletzt bekannten Termine
+blockiert (lieber ein Slot zu wenig als eine Doppelbuchung).
 
 ## Hinweise für den Betrieb
 

@@ -7,6 +7,7 @@ const ITEMS = [
   { href: '/admin/arten', label: 'Terminarten' },
   { href: '/admin/links', label: 'Private Links' },
   { href: '/admin/verfuegbarkeit', label: 'Verfügbarkeit' },
+  { href: '/admin/kalender', label: 'Kalender' },
   { href: '/admin/einstellungen', label: 'Einstellungen' },
 ];
 

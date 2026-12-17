@@ -1,6 +1,7 @@
 // Legt die Tabellen an und erstellt beim ersten Start den Admin-Zugang.
 // Aufruf: npm run setup   (liest .env)
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, appendFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
@@ -8,6 +9,15 @@ import bcrypt from 'bcryptjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
+
+// Schlüssel für verschlüsselte Kalender-Zugangsdaten einmalig erzeugen.
+// Nicht ändern, sonst sind gespeicherte Kalender-Zugänge unlesbar und müssen neu verbunden werden.
+if (!process.env.APP_SECRET && existsSync(join(root, '.env'))) {
+  const secret = randomBytes(32).toString('hex');
+  appendFileSync(join(root, '.env'), `\n# Automatisch erzeugt – nicht ändern oder weitergeben\nAPP_SECRET=${secret}\n`);
+  process.env.APP_SECRET = secret;
+  console.log('✓ APP_SECRET in .env angelegt.');
+}
 
 const { DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME = 'Admin', ADMIN_TIMEZONE = 'Europe/Berlin' } = process.env;
 if (!DATABASE_URL) { console.error('DATABASE_URL fehlt (siehe .env.example).'); process.exit(1); }

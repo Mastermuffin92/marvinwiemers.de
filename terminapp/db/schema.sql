@@ -132,3 +132,30 @@ CREATE TABLE IF NOT EXISTS emails (
 );
 CREATE INDEX IF NOT EXISTS emails_due ON emails (next_try_at) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS bookings_rescheduled_from ON bookings (rescheduled_from);
+
+-- ---------- Stufe 3: andere Kalender lesen ----------
+-- Eine Quelle = ein Kalender (Abo-Link oder ein Kalender eines CalDAV-Kontos, z. B. iCloud).
+-- Zugangsdaten (auch der geheime Abo-Link) liegen nur verschlüsselt vor.
+CREATE TABLE IF NOT EXISTS cal_sources (
+  id              serial PRIMARY KEY,
+  user_id         int  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind            text NOT NULL CHECK (kind IN ('ics', 'caldav')),
+  name            text NOT NULL,
+  -- nur zur Anzeige, z. B. „calendar.google.com“
+  host_hint       text NOT NULL DEFAULT '',
+  secret          text NOT NULL,
+  check_conflicts boolean NOT NULL DEFAULT true,
+  ignore_all_day  boolean NOT NULL DEFAULT false,
+  last_try_at     timestamptz,
+  last_ok_at      timestamptz,
+  last_error      text,
+  error_notified_at timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+
+-- Belegte Zeiten aus fremden Kalendern – nur Start und Ende, keine Titel
+CREATE TABLE IF NOT EXISTS busy_times (
+  source_id int NOT NULL REFERENCES cal_sources(id) ON DELETE CASCADE,
+  span      tstzrange NOT NULL
+);
+CREATE INDEX IF NOT EXISTS busy_times_span ON busy_times USING gist (source_id, span);

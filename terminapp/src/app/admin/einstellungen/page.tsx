@@ -16,6 +16,7 @@ const KIND: Record<string, string> = {
   confirm_customer: 'Bestätigung', new_host: 'Neue Buchung (an dich)', reminder_customer: 'Erinnerung',
   reminder_host: 'Erinnerung (an dich)', cancel_customer: 'Absage', cancel_host: 'Absage (an dich)',
   reschedule_customer: 'Verschiebung', reschedule_host: 'Verschiebung (an dich)', test: 'Test',
+  sync_error: 'Kalender-Warnung (an dich)',
 };
 
 export default async function SettingsPage() {

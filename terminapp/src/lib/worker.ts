@@ -2,6 +2,7 @@
 // Alle Schritte sind so gebaut, dass auch zwei laufende Server-Instanzen nichts doppelt tun
 // (atomare UPDATEs bzw. FOR UPDATE SKIP LOCKED).
 import { query, transaction } from './db';
+import { syncDueSources } from './calendars';
 import { enqueueFor } from './emails';
 import { sendMail, type SendFn } from './mail';
 
@@ -82,6 +83,7 @@ export function startWorker(intervalMs = 30_000) {
     if (running) return;
     running = true;
     try {
+      await syncDueSources();
       await enqueueDueReminders();
       await processOutbox();
       if (Date.now() - lastCleanup > 3_600_000) {
@@ -98,5 +100,5 @@ export function startWorker(intervalMs = 30_000) {
   g.__terminWorker = setInterval(tick, intervalMs);
   g.__terminWorker.unref?.();
   setTimeout(tick, 2_000).unref?.();
-  console.log('[worker] gestartet: E-Mails, Erinnerungen, Aufräumen');
+  console.log('[worker] gestartet: Kalenderabgleich, E-Mails, Erinnerungen, Aufräumen');
 }

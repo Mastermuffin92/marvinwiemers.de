@@ -12,7 +12,7 @@ export type MailKind =
   | 'reminder_customer' | 'reminder_host'
   | 'cancel_customer' | 'cancel_host'
   | 'reschedule_customer' | 'reschedule_host'
-  | 'test';
+  | 'sync_error' | 'test';
 
 export interface MailBooking {
   id: number; ref: string; start_at: Date; end_at: Date; name: string; email: string; note: string; via: string;
@@ -118,6 +118,7 @@ export function render(kind: MailKind, b: MailBooking, extra: { oldStart?: Date 
     case 'reminder_host':
       return { kind, to: b.host_email, subject: `Gleich: ${b.event_title} mit ${b.name}, ${when(b)}`,
         text: `Erinnerung an deinen Termin.\n\n${customerDetails(b)}\n\n${sign}` };
+    case 'sync_error':
     case 'test':
       return null;
   }

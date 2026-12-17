@@ -46,10 +46,14 @@ type Db = Pick<PoolClient, 'query'>;
 async function loadAvailabilityInput(db: Db, hostId: number, from: Date, to: Date, excludeBookingId = 0) {
   const schedule = (await db.query(
     'SELECT weekday, start_min AS "startMin", end_min AS "endMin" FROM schedules WHERE user_id = $1', [hostId])).rows as ScheduleRange[];
-  // Belegte Zeiträume (inkl. Puffer) aller bestätigten Buchungen des Gastgebers – über alle Terminarten
+  // Belegte Zeiträume: bestätigte Buchungen (inkl. Puffer, über alle Terminarten) + fremde Kalender
   const busy = (await db.query(
     `SELECT lower(blocked) AS start, upper(blocked) AS "end" FROM bookings
-     WHERE host_id = $1 AND status = 'confirmed' AND blocked && tstzrange($2, $3) AND id <> $4`, [hostId, from, to, excludeBookingId])).rows as Interval[];
+     WHERE host_id = $1 AND status = 'confirmed' AND blocked && tstzrange($2, $3) AND id <> $4
+     UNION ALL
+     -- Termine aus verbundenen Kalendern (nur Quellen mit „Konflikte prüfen“)
+     SELECT lower(t.span), upper(t.span) FROM busy_times t JOIN cal_sources s ON s.id = t.source_id
+     WHERE s.user_id = $1 AND s.check_conflicts AND t.span && tstzrange($2, $3)`, [hostId, from, to, excludeBookingId])).rows as Interval[];
   return { schedule, busy };
 }
 
