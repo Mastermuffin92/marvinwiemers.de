@@ -231,3 +231,47 @@ CREATE TABLE IF NOT EXISTS pushes (
   sent_at     timestamptz
 );
 CREATE INDEX IF NOT EXISTS pushes_due ON pushes (next_try_at) WHERE status = 'pending';
+
+-- ---------- Stufe 5: mehrere Gastgeber ----------
+ALTER TABLE users ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
+
+-- single = ein Gastgeber (host_id); round_robin = reihum, wer frei ist; collective = alle gemeinsam
+ALTER TABLE event_types ADD COLUMN IF NOT EXISTS host_mode text NOT NULL DEFAULT 'single'
+  CHECK (host_mode IN ('single', 'round_robin', 'collective'));
+CREATE TABLE IF NOT EXISTS event_type_hosts (
+  event_type_id int NOT NULL REFERENCES event_types(id) ON DELETE CASCADE,
+  user_id       int NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (event_type_id, user_id)
+);
+INSERT INTO event_type_hosts (event_type_id, user_id) SELECT id, host_id FROM event_types ON CONFLICT DO NOTHING;
+
+-- Wer durch eine Buchung blockiert ist (bei „gemeinsam“ mehrere Personen).
+-- Die Regel bh_no_overlap verhindert Überschneidungen pro Person – auch bei gleichzeitigen Anfragen.
+CREATE TABLE IF NOT EXISTS booking_hosts (
+  booking_id  int NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  user_id     int NOT NULL REFERENCES users(id),
+  blocked     tstzrange NOT NULL,
+  confirmed   boolean NOT NULL DEFAULT true,
+  reminded_at timestamptz,
+  PRIMARY KEY (booking_id, user_id),
+  CONSTRAINT bh_no_overlap EXCLUDE USING gist (user_id WITH =, blocked WITH &&) WHERE (confirmed)
+);
+INSERT INTO booking_hosts (booking_id, user_id, blocked, confirmed, reminded_at)
+  SELECT id, host_id, blocked, status = 'confirmed', reminded_host_at FROM bookings ON CONFLICT DO NOTHING;
+
+-- Absagen einer Buchung gibt automatisch alle beteiligten Gastgeber frei
+CREATE OR REPLACE FUNCTION sync_booking_hosts() RETURNS trigger AS $$
+BEGIN
+  UPDATE booking_hosts SET confirmed = (NEW.status = 'confirmed') WHERE booking_id = NEW.id;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS bookings_status_sync ON bookings;
+CREATE TRIGGER bookings_status_sync AFTER UPDATE OF status ON bookings
+  FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION sync_booking_hosts();
+
+-- Darf jemand eine Terminart verwalten? Admins alle, sonst Verantwortliche und Mitgastgeber.
+CREATE OR REPLACE FUNCTION can_manage_type(type_id int, uid int) RETURNS boolean AS $$
+  SELECT EXISTS (SELECT 1 FROM users WHERE id = uid AND role = 'admin' AND active)
+      OR EXISTS (SELECT 1 FROM event_types WHERE id = type_id AND host_id = uid)
+      OR EXISTS (SELECT 1 FROM event_type_hosts WHERE event_type_id = type_id AND user_id = uid)
+$$ LANGUAGE sql STABLE;

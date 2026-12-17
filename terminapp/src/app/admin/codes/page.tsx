@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Kunden-Codes' };
 
 export default async function CodesPage() {
   const user = await requireUser();
-  const types = await query<{ id: number; title: string }>('SELECT id, title FROM event_types WHERE host_id = $1 AND NOT archived ORDER BY title', [user.id]);
+  const types = await query<{ id: number; title: string }>('SELECT id, title FROM event_types WHERE can_manage_type(id, $1) AND NOT archived ORDER BY title', [user.id]);
   const codes = await query<{ id: number; name: string; email: string; active: boolean; uses: number; last_used_at: Date | null; types: string[] }>(
     `SELECT a.id, a.name, a.email, a.active, a.uses, a.last_used_at,
        COALESCE(array_agg(e.title ORDER BY e.title) FILTER (WHERE e.id IS NOT NULL), '{}') AS types

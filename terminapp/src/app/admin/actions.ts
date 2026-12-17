@@ -97,7 +97,27 @@ function readEventType(form: FormData) {
     location: text(form, 'location', 'Ort', 200),
     description: text(form, 'description', 'Beschreibung', 2000),
     color, access,
+    host_mode: readHostMode(form),
   };
+}
+
+function readHostMode(form: FormData): 'single' | 'round_robin' | 'collective' {
+  const m = String(form.get('host_mode') ?? 'single');
+  if (m !== 'single' && m !== 'round_robin' && m !== 'collective') throw new Error('Ungültige Gastgeber-Einstellung.');
+  return m;
+}
+
+/** Gastgeber der Terminart speichern. Bei „ein Gastgeber“ ist das nur der Verantwortliche. */
+async function saveHosts(typeId: number, mode: string, form: FormData) {
+  const ids = form.getAll('hosts').map(Number).filter(Number.isInteger);
+  if (mode !== 'single' && !ids.length) throw new Error('Bitte mindestens einen Gastgeber auswählen.');
+  await transaction(async c => {
+    const owner = (await c.query('SELECT host_id FROM event_types WHERE id = $1', [typeId])).rows[0].host_id as number;
+    await c.query('DELETE FROM event_type_hosts WHERE event_type_id = $1', [typeId]);
+    await c.query(
+      `INSERT INTO event_type_hosts (event_type_id, user_id) SELECT $1, id FROM users WHERE active AND id = ANY($2)`,
+      [typeId, mode === 'single' ? [owner] : ids]);
+  });
 }
 
 export async function saveEventTypeAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -109,18 +129,20 @@ export async function saveEventTypeAction(_prev: FormState, form: FormData): Pro
     if (id) {
       const res = await query(
         `UPDATE event_types SET title=$1, duration=$2, step=$3, buffer_before=$4, buffer_after=$5, min_notice_h=$6,
-         max_days=$7, location=$8, description=$9, color=$10, access=$11 WHERE id=$12 AND host_id=$13 RETURNING id`,
-        [v.title, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, id, user.id]);
+         max_days=$7, location=$8, description=$9, color=$10, access=$11, host_mode=$14 WHERE id=$12 AND can_manage_type(id, $13) RETURNING id`,
+        [v.title, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, id, user.id, v.host_mode]);
       if (!res.length) throw new Error('Terminart nicht gefunden.');
       target = id;
+      await saveHosts(id, v.host_mode, form);
     } else {
       let slug = slugify(v.title);
       if (await one('SELECT 1 FROM event_types WHERE slug = $1', [slug])) slug += '-' + randomToken(4);
       const row = await one<{ id: number }>(
-        `INSERT INTO event_types (title, slug, duration, step, buffer_before, buffer_after, min_notice_h, max_days, location, description, color, access, host_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-        [v.title, slug, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, user.id]);
+        `INSERT INTO event_types (title, slug, duration, step, buffer_before, buffer_after, min_notice_h, max_days, location, description, color, access, host_id, host_mode)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+        [v.title, slug, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, user.id, v.host_mode]);
       target = row!.id;
+      await saveHosts(target, v.host_mode, form);
     }
   } catch (e) {
     return { error: message(e) };
@@ -132,7 +154,7 @@ export async function saveEventTypeAction(_prev: FormState, form: FormData): Pro
 
 export async function archiveEventTypeAction(form: FormData) {
   const user = await requireUser();
-  await query('UPDATE event_types SET archived = true WHERE id = $1 AND host_id = $2', [Number(form.get('id')), user.id]);
+  await query('UPDATE event_types SET archived = true WHERE id = $1 AND can_manage_type(id, $2)', [Number(form.get('id')), user.id]);
   revalidatePath('/admin/arten');
   redirect('/admin/arten');
 }
@@ -172,7 +194,7 @@ export async function createLinkAction(_prev: FormState, form: FormData): Promis
   let token: string;
   try {
     const typeId = Number(form.get('event_type_id'));
-    const t = await one('SELECT 1 FROM event_types WHERE id = $1 AND host_id = $2 AND NOT archived', [typeId, user.id]);
+    const t = await one('SELECT 1 FROM event_types WHERE id = $1 AND can_manage_type(id, $2) AND NOT archived', [typeId, user.id]);
     if (!t) throw new Error('Bitte eine Terminart wählen.');
     const label = text(form, 'label', 'Für wen', 80, true);
     const uses = int(form, 'max_uses', 'Nutzungen', 1, 100);
@@ -192,7 +214,7 @@ export async function revokeLinkAction(form: FormData) {
   const user = await requireUser();
   await query(
     `UPDATE private_links l SET revoked_at = now() FROM event_types e
-     WHERE l.id = $1 AND e.id = l.event_type_id AND e.host_id = $2 AND l.revoked_at IS NULL`,
+     WHERE l.id = $1 AND e.id = l.event_type_id AND can_manage_type(e.id, $2) AND l.revoked_at IS NULL`,
     [Number(form.get('id')), user.id]);
   revalidatePath('/admin/links');
 }

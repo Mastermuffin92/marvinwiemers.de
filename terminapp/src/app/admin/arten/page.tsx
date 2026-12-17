@@ -7,7 +7,7 @@ export default async function TypesPage() {
   const user = await requireUser();
   const types = await query<EventType & { links: number }>(
     `SELECT e.*, (SELECT count(*)::int FROM private_links l WHERE l.event_type_id = e.id AND l.revoked_at IS NULL AND l.used < l.max_uses AND l.expires_at > now()) AS links
-     FROM event_types e WHERE e.host_id = $1 AND NOT e.archived ORDER BY e.created_at`, [user.id]);
+     FROM event_types e WHERE can_manage_type(e.id, $1) AND NOT e.archived ORDER BY e.created_at`, [user.id]);
   return (
     <>
       <h1>Terminarten</h1>

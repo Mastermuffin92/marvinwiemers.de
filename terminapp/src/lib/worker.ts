@@ -12,22 +12,30 @@ const MAX_ATTEMPTS = 8;
 /** Erinnerungen für Termine, die jetzt im Erinnerungsfenster liegen, in den Ausgang stellen. */
 export async function enqueueDueReminders(now = new Date()): Promise<number> {
   let count = 0;
-  for (const who of ['customer', 'host'] as const) {
-    const col = who === 'customer' ? 'reminded_customer_at' : 'reminded_host_at';
-    const hours = who === 'customer' ? 'reminder_customer_h' : 'reminder_host_h';
-    await transaction(async c => {
-      // Nur Termine, die VOR dem Erinnerungsfenster gebucht wurden – wer 3 Stunden vorher bucht,
-      // hat gerade erst die Bestätigung bekommen und braucht keine zusätzliche Erinnerung.
-      const rows = (await c.query(
-        `UPDATE bookings b SET ${col} = $1 FROM users u
-         WHERE u.id = b.host_id AND b.status = 'confirmed' AND b.${col} IS NULL AND u.${hours} > 0
-           AND b.start_at > $1 AND b.start_at <= $1::timestamptz + make_interval(hours => u.${hours})
-           AND b.created_at <= b.start_at - make_interval(hours => u.${hours})
-         RETURNING b.id`, [now])).rows as { id: number }[];
-      for (const r of rows) await enqueueFor(c, r.id, [who === 'customer' ? 'reminder_customer' : 'reminder_host'], {}, now);
-      count += rows.length;
-    });
-  }
+  // Nur Termine, die VOR dem Erinnerungsfenster gebucht wurden – wer 3 Stunden vorher bucht,
+  // hat gerade erst die Bestätigung bekommen und braucht keine zusätzliche Erinnerung.
+  await transaction(async c => {
+    // Kunde: Einstellung des Verantwortlichen der Buchung
+    const rows = (await c.query(
+      `UPDATE bookings b SET reminded_customer_at = $1 FROM users u
+       WHERE u.id = b.host_id AND b.status = 'confirmed' AND b.reminded_customer_at IS NULL AND u.reminder_customer_h > 0
+         AND b.start_at > $1 AND b.start_at <= $1::timestamptz + make_interval(hours => u.reminder_customer_h)
+         AND b.created_at <= b.start_at - make_interval(hours => u.reminder_customer_h)
+       RETURNING b.id`, [now])).rows as { id: number }[];
+    for (const r of rows) await enqueueFor(c, r.id, ['reminder_customer'], {}, now);
+    count += rows.length;
+  });
+  await transaction(async c => {
+    // Gastgeber: jeder Beteiligte nach seiner eigenen Einstellung
+    const rows = (await c.query(
+      `UPDATE booking_hosts bh SET reminded_at = $1 FROM bookings b, users u
+       WHERE b.id = bh.booking_id AND u.id = bh.user_id AND bh.confirmed AND bh.reminded_at IS NULL AND u.reminder_host_h > 0 AND u.active
+         AND b.start_at > $1 AND b.start_at <= $1::timestamptz + make_interval(hours => u.reminder_host_h)
+         AND b.created_at <= b.start_at - make_interval(hours => u.reminder_host_h)
+       RETURNING bh.booking_id, bh.user_id`, [now])).rows as { booking_id: number; user_id: number }[];
+    for (const r of rows) await enqueueFor(c, r.booking_id, ['reminder_host'], { onlyHost: r.user_id }, now);
+    count += rows.length;
+  });
   return count;
 }
 

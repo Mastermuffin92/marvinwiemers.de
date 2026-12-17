@@ -3,7 +3,7 @@
 Eigene Terminbuchung: Du gibst Zeiten frei, Kunden buchen über persönliche Links,
 vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 
-**Stand: Stufe 4** (siehe `../terminapp-mockup/PLAN.md`)
+**Stand: Stufe 5** (siehe `../terminapp-mockup/PLAN.md`)
 
 | Funktion | Stand |
 |---|---|
@@ -27,7 +27,10 @@ vor und nach jedem Termin wird Pufferzeit für dich geblockt.
 | Ausnahmen für einzelne Tage (andere Zeiten oder frei), Blocker über beliebige Zeiträume | ✓ |
 | Kunden-Codes: Code auf der Startseite eingeben → freigegebene Terminarten, Name/E-Mail vorausgefüllt | ✓ |
 | Push aufs Handy (installierbare Web-App): Gastgeber bei Buchung/Absage/Erinnerung/Kalenderstörung, Kunden als Erinnerung | ✓ |
-| Mehrere Gastgeber | Stufe 5 |
+| Team: Personen hinzufügen (Einmal-Passwort), sperren, Admin/Mitglied, eigenes Passwort ändern | ✓ |
+| Terminart pro Person, **reihum** (wer frei ist, gleichmäßig verteilt) oder **gemeinsam** (alle müssen frei sein) | ✓ |
+| Jede Person mit eigener Verfügbarkeit, Zeitzone, Kalendern, Erinnerungen und Push | ✓ |
+| Termine in andere Kalender **schreiben** (CalDAV/Google) | offen |
 
 ## Lokal starten
 
@@ -41,6 +44,20 @@ npm run dev               # http://localhost:3000
 ```
 
 Danach: anmelden → **Verfügbarkeit** prüfen → **Terminarten** anpassen → unter **Private Links** einen Link erzeugen und verschicken.
+
+## Team
+
+Unter **Team** (nur für Admins) legst du Personen an. Das angezeigte Passwort gilt einmal zum Anmelden,
+danach unter **Einstellungen → Mein Passwort** ändern. Jede Person pflegt ihre eigene Verfügbarkeit
+und ihre eigenen Kalender. In einer Terminart wählst du unter „Wer führt den Termin durch?“:
+
+- **Nur der Verantwortliche** – wie bisher.
+- **Reihum** – Kunden sehen jede Zeit, zu der mindestens eine ausgewählte Person frei ist; gebucht wird
+  bei der Person mit den wenigsten Terminen dieser Art (±30 Tage).
+- **Gemeinsam** – nur Zeiten, zu denen alle ausgewählten Personen frei sind; der Termin blockiert alle.
+
+Mitglieder sehen nur Buchungen, an denen sie beteiligt sind; Admins können auf „Ganzes Team“ umschalten.
+Gesperrte Personen können sich nicht anmelden und werden nicht mehr eingeplant.
 
 ## Tests
 

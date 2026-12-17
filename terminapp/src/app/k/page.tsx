@@ -12,7 +12,7 @@ export default async function CodeHome() {
   if (!code) redirect('/');
   const ids = await allowedTypeIds(code.id);
   const types = await query<{ slug: string; title: string; duration: number; location: string; color: string; host_name: string }>(
-    `SELECT e.slug, e.title, e.duration, e.location, e.color, u.name AS host_name FROM event_types e JOIN users u ON u.id = e.host_id
+    `SELECT e.slug, e.title, e.duration, e.location, e.color, CASE WHEN e.host_mode = 'single' THEN u.name ELSE 'Team' END AS host_name FROM event_types e JOIN users u ON u.id = e.host_id
      WHERE e.id = ANY($1) AND NOT e.archived ORDER BY e.title`, [ids]);
   return (
     <main className="public">

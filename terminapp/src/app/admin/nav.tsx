@@ -12,9 +12,10 @@ const ITEMS = [
   { href: '/admin/einstellungen', label: 'Einstellungen' },
 ];
 
-export default function Nav() {
+export default function Nav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
-  return ITEMS.map(i => {
+  const items = isAdmin ? [...ITEMS, { href: '/admin/team', label: 'Team' }] : ITEMS;
+  return items.map(i => {
     const on = i.href === '/admin' ? path === '/admin' : path.startsWith(i.href);
     return <Link key={i.href} href={i.href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{i.label}</Link>;
   });

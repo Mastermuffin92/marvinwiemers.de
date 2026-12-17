@@ -35,7 +35,7 @@ export async function createCode(userId: number, name: string, email: string, ty
     for (const t of typeIds) {
       // nur eigene Terminarten
       await c.query(
-        `INSERT INTO access_code_types (code_id, event_type_id) SELECT $1, id FROM event_types WHERE id = $2 AND host_id = $3`, [id, t, userId]);
+        `INSERT INTO access_code_types (code_id, event_type_id) SELECT $1, id FROM event_types WHERE id = $2 AND can_manage_type(id, $3)`, [id, t, userId]);
     }
   });
   return code;

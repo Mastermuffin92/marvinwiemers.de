@@ -1,5 +1,5 @@
 'use client';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import type { EventType } from '@/lib/booking';
 import { saveEventTypeAction } from '../../actions';
 import { FormStatus } from '../../form-status';
@@ -7,7 +7,7 @@ import ActionForm from '../../../action-form';
 
 const DEFAULTS = {
   title: '', duration: 60, step: 30, buffer_before: 0, buffer_after: 15, min_notice_h: 12, max_days: 14,
-  location: 'Persönlich', description: '', color: '#1f5f55', access: 'link',
+  location: 'Persönlich', description: '', color: '#1f5f55', access: 'link', host_mode: 'single',
 };
 
 function Num({ name, label, value, step = 5, min = 0, max }: { name: string; label: string; value: number; step?: number; min?: number; max: number }) {
@@ -19,9 +19,12 @@ function Num({ name, label, value, step = 5, min = 0, max }: { name: string; lab
   );
 }
 
-export default function EventTypeForm({ type }: { type: EventType | null }) {
+export default function EventTypeForm({ type, team, hostIds, me }: {
+  type: EventType | null; team: { id: number; name: string }[]; hostIds: number[]; me: number;
+}) {
   const [state, action, pending] = useActionState(saveEventTypeAction, null);
   const v = type ?? DEFAULTS;
+  const [mode, setMode] = useState<string>(v.host_mode);
   return (
     <ActionForm action={action}>
       <FormStatus state={state} />
@@ -54,6 +57,19 @@ export default function EventTypeForm({ type }: { type: EventType | null }) {
           <option value="link">Nur mit privatem Link</option>
           <option value="public">Jeder mit der öffentlichen Adresse</option>
         </select></div>
+      {team.length > 1 && <>
+        <div className="field"><label className="f" htmlFor="host_mode">Wer führt den Termin durch?</label>
+          <select id="host_mode" name="host_mode" value={mode} onChange={e => setMode(e.target.value)}>
+            <option value="single">Nur der Verantwortliche</option>
+            <option value="round_robin">Reihum: wer frei ist (gleichmäßig verteilt)</option>
+            <option value="collective">Gemeinsam: alle Ausgewählten müssen frei sein</option>
+          </select></div>
+        {mode !== 'single' && <div className="field">
+          {team.map(u => <label key={u.id} className="check" style={{ marginBottom: 6 }}>
+            <input type="checkbox" name="hosts" value={u.id} defaultChecked={type ? hostIds.includes(u.id) : u.id === me} /><span>{u.name}</span></label>)}
+        </div>}
+      </>}
+      {team.length <= 1 && <input type="hidden" name="host_mode" value="single" />}
       <button className="btn" disabled={pending}>{pending ? 'Speichere …' : type ? 'Speichern' : 'Terminart anlegen'}</button>
     </ActionForm>
   );

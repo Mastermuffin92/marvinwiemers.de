@@ -20,12 +20,17 @@ export interface MailBooking {
   cancel_reason: string; cancelled_by: string | null; ical_uid: string | null; ical_seq: number;
   event_title: string; location: string; host_name: string; host_email: string; host_timezone: string;
   notify_host: boolean; cancel_cutoff_h: number; allow_customer_cancel: boolean; allow_customer_reschedule: boolean;
+  /** alle beteiligten Gastgeber (bei „gemeinsam“ mehrere) */
+  hosts: { id: number; email: string; notify_host: boolean }[];
 }
 
 export async function loadMailBooking(db: Db, id: number): Promise<MailBooking> {
   const r = await db.query(
     `SELECT b.id, b.host_id, b.ref, b.start_at, b.end_at, b.name, b.email, b.note, b.via, b.cancel_reason, b.cancelled_by, b.ical_uid, b.ical_seq,
-            e.title AS event_title, e.location, u.name AS host_name, u.email AS host_email, u.timezone AS host_timezone,
+            e.title AS event_title, e.location, u.email AS host_email, u.timezone AS host_timezone,
+            (SELECT string_agg(h.name, ' & ' ORDER BY h.name) FROM booking_hosts bh JOIN users h ON h.id = bh.user_id WHERE bh.booking_id = b.id) AS host_name,
+            (SELECT COALESCE(json_agg(json_build_object('id', h.id, 'email', h.email, 'notify_host', h.notify_host) ORDER BY h.id), '[]')
+               FROM booking_hosts bh JOIN users h ON h.id = bh.user_id WHERE bh.booking_id = b.id AND h.active) AS hosts,
             u.notify_host, u.cancel_cutoff_h, u.allow_customer_cancel, u.allow_customer_reschedule
      FROM bookings b JOIN event_types e ON e.id = b.event_type_id JOIN users u ON u.id = b.host_id WHERE b.id = $1`, [id]);
   if (!r.rows[0]) throw new Error(`Buchung ${id} nicht gefunden`);
@@ -149,12 +154,23 @@ function pushFor(kind: MailKind, b: MailBooking): { to: 'host' | 'customer'; msg
   }
 }
 
-export async function enqueueFor(db: Db, bookingId: number, kinds: MailKind[], extra: { oldStart?: Date } = {}, now = new Date()) {
+const HOST_KINDS: MailKind[] = ['new_host', 'reschedule_host', 'cancel_host', 'reminder_host'];
+
+/**
+ * Stellt E-Mails (und Pushes) zu einer Buchung in den Ausgang.
+ * Gastgeber-Nachrichten gehen an alle beteiligten Gastgeber – oder mit `onlyHost` nur an einen (Erinnerungen).
+ */
+export async function enqueueFor(db: Db, bookingId: number, kinds: MailKind[], extra: { oldStart?: Date; onlyHost?: number } = {}, now = new Date()) {
   const b = await loadMailBooking(db, bookingId);
   for (const k of kinds) {
-    const m = render(k, b, extra, now);
-    if (m) await enqueueMail(db, m, bookingId);
-    const p = pushFor(k, b);
-    if (p) await enqueuePush(db, p.to === 'host' ? { userId: b.host_id } : { bookingId }, p.msg);
+    const recipients = HOST_KINDS.includes(k)
+      ? b.hosts.filter(h => !extra.onlyHost || h.id === extra.onlyHost).map(h => ({ ...b, host_id: h.id, host_email: h.email, notify_host: h.notify_host }))
+      : [b];
+    for (const r of recipients) {
+      const m = render(k, r, extra, now);
+      if (m) await enqueueMail(db, m, bookingId);
+      const p = pushFor(k, r);
+      if (p) await enqueuePush(db, p.to === 'host' ? { userId: r.host_id } : { bookingId }, p.msg);
+    }
   }
 }

@@ -6,6 +6,7 @@ import { vapidPublicKey } from '@/lib/push';
 import PushButton from '../../push-button';
 import { formatDay, hm, utcToZoned } from '@/lib/time';
 import { retentionDays } from '@/lib/worker';
+import { ChangePasswordForm } from '../team/forms';
 import { SettingsForm, TestMailForm, type Settings } from './form';
 
 export const metadata: Metadata = { title: 'Einstellungen' };
@@ -30,7 +31,7 @@ export default async function SettingsPage() {
   const mails = await query<{ id: number; kind: string; to_addr: string; subject: string; status: string; attempts: number; last_error: string | null; created_at: Date }>(
     `SELECT m.id, m.kind, m.to_addr, m.subject, m.status, m.attempts, m.last_error, m.created_at
      FROM emails m LEFT JOIN bookings b ON b.id = m.booking_id
-     WHERE b.host_id = $1 OR (m.booking_id IS NULL AND m.to_addr = $2)
+     WHERE EXISTS (SELECT 1 FROM booking_hosts x WHERE x.booking_id = b.id AND x.user_id = $1) OR (m.booking_id IS NULL AND m.to_addr = $2)
      ORDER BY m.id DESC LIMIT 30`, [user.id, user.email]);
   const at = (d: Date) => { const z = utcToZoned(new Date(d), user.timezone); return `${formatDay(z.day)} ${hm(z.minutes)}`; };
 
@@ -52,6 +53,10 @@ export default async function SettingsPage() {
             <h2>Push aufs Handy</h2>
             <p className="small muted">Bei neuen Buchungen, Absagen, Verschiebungen, vor Terminen und bei Kalender-Störungen. Auf jedem Gerät einzeln aktivieren.</p>
             <PushButton vapidKey={vapidPublicKey()} mode="host" />
+          </div>
+          <div className="card">
+            <h2>Mein Passwort</h2>
+            <ChangePasswordForm />
           </div>
           <div className="card">
             <h2>Datenschutz</h2>

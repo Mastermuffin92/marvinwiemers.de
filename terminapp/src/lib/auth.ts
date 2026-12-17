@@ -22,7 +22,7 @@ export async function login(email: string, password: string): Promise<string | n
   const key = await clientKey(email);
   if (isLimited(key)) return 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.';
 
-  const user = await one<{ id: number; password_hash: string }>('SELECT id, password_hash FROM users WHERE lower(email) = lower($1)', [email.trim()]);
+  const user = await one<{ id: number; password_hash: string }>('SELECT id, password_hash FROM users WHERE lower(email) = lower($1) AND active', [email.trim()]);
   // Auch bei unbekannter E-Mail einen Hash prüfen, damit die Antwortzeit nichts verrät
   dummyHash ??= await bcrypt.hash('kein-passwort', 12);
   const ok = await bcrypt.compare(password, user ? user.password_hash : dummyHash);
@@ -55,7 +55,7 @@ export async function currentUser(): Promise<User | null> {
   if (!token) return null;
   return one<User>(
     `SELECT u.id, u.email, u.name, u.role, u.timezone FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = $1 AND s.expires_at > now()`, [sha256(token)]);
+     WHERE s.token_hash = $1 AND s.expires_at > now() AND u.active`, [sha256(token)]);
 }
 
 /** Für Seiten und Server Actions im Gastgeber-Bereich: ohne Anmeldung → Login. */

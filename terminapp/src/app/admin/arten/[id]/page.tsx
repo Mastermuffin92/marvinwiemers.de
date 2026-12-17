@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import type { EventType } from '@/lib/booking';
-import { one } from '@/lib/db';
+import { one, query } from '@/lib/db';
 import { publicUrl } from '@/lib/url';
 import { archiveEventTypeAction } from '../../actions';
 import ConfirmButton from '../../confirm-button';
@@ -17,10 +17,12 @@ export default async function EditTypePage({ params, searchParams }: {
   let t: EventType | null = null;
   if (!isNew) {
     if (!/^\d+$/.test(id)) notFound();
-    t = await one<EventType>('SELECT * FROM event_types WHERE id = $1 AND host_id = $2 AND NOT archived', [Number(id), user.id]);
+    t = await one<EventType>('SELECT * FROM event_types WHERE id = $1 AND can_manage_type(id, $2) AND NOT archived', [Number(id), user.id]);
     if (!t) notFound();
   }
   const base = await publicUrl();
+  const team = await query<{ id: number; name: string }>('SELECT id, name FROM users WHERE active ORDER BY name');
+  const hostIds = t ? (await query<{ user_id: number }>('SELECT user_id FROM event_type_hosts WHERE event_type_id = $1', [t.id])).map(r => r.user_id) : [];
 
   return (
     <>
@@ -29,7 +31,7 @@ export default async function EditTypePage({ params, searchParams }: {
       <p className="sub">{isNew ? 'Lege fest, wie dieser Termin gebucht werden kann.' : 'Änderungen gelten sofort für alle neuen Buchungen.'}</p>
       {(await searchParams).neu && <div className="alert ok">Terminart angelegt. Jetzt unter <Link href="/admin/links">Private Links</Link> einen Link erzeugen.</div>}
       <div className="grid2">
-        <div className="card"><EventTypeForm type={t} /></div>
+        <div className="card"><EventTypeForm type={t} team={team} hostIds={hostIds} me={user.id} /></div>
         {t && (
           <div className="stack">
             <div className="card">

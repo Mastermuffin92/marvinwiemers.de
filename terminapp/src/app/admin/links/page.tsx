@@ -14,10 +14,10 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const base = await publicUrl();
   const types = await query<{ id: number; title: string; access: string }>(
-    'SELECT id, title, access FROM event_types WHERE host_id = $1 AND NOT archived ORDER BY created_at', [user.id]);
+    'SELECT id, title, access FROM event_types WHERE can_manage_type(id, $1) AND NOT archived ORDER BY created_at', [user.id]);
   const links = await query<PrivateLink & { event_title: string }>(
     `SELECT l.*, e.title AS event_title FROM private_links l JOIN event_types e ON e.id = l.event_type_id
-     WHERE e.host_id = $1 ORDER BY l.created_at DESC LIMIT 300`, [user.id]);
+     WHERE can_manage_type(e.id, $1) ORDER BY l.created_at DESC LIMIT 300`, [user.id]);
   const now = new Date();
   const shown = sp.alle ? links : links.filter(l => !linkProblem(l, now));
   const hidden = links.length - shown.length;
