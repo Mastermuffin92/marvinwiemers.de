@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termin-App – Mockup</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #fff; --ink: #1d1f1e; --muted: #6b6f6c; --line: #e3e0d8;
+    --accent: #1f5f55; --accent-soft: #e3efec; --free: #eaf4ee; --free-line: #b9d9c4;
+    --warn: #a4442c; --warn-soft: #f4e3dd; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+  h1 { font-size: 21px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.sm { padding: 4px 10px; font-size: 13px; }
+  .btn.danger { background: transparent; color: var(--warn); border-color: var(--warn-soft); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  label.f { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=time], input[type=number], input[type=email], input[type=date], select, textarea {
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: #fff; width: 100%;
+  }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 100px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .note { font-size: 13px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+  .note b { color: var(--ink); }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .pill.grey { background: var(--bg); color: var(--muted); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-weight: 600; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .switch-t { position: relative; width: 34px; height: 20px; flex: 0 0 34px; }
+  .switch-t input { opacity: 0; width: 0; height: 0; }
+  .switch-t span { position: absolute; inset: 0; background: #d6d3cb; border-radius: 999px; cursor: pointer; transition: .15s; }
+  .switch-t span:before { content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch-t input:checked + span { background: var(--accent); }
+  .switch-t input:checked + span:before { transform: translateX(14px); }
+
+  /* Kopfzeile */
+  .topbar { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  .topbar b { font-size: 15px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--bg); }
+  .seg button { border: 0; background: transparent; padding: 5px 13px; border-radius: 999px; cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .topbar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+  .topbar select { width: auto; }
+
+  /* Gastgeber-Layout */
+  .layout { display: grid; grid-template-columns: 210px 1fr; min-height: calc(100vh - 53px); }
+  .side { border-right: 1px solid var(--line); padding: 16px 10px; background: #fbfaf7; }
+  .side button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  .side button.on { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+  .side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #9a9d99; margin: 14px 10px 4px; }
+  .content { padding: 22px 26px; max-width: 1200px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
+  @media (max-width: 1000px) { .grid2 { grid-template-columns: 1fr; } .layout { grid-template-columns: 1fr; } .side { display: flex; flex-wrap: wrap; } .side button { width: auto; } .side .grp { display: none; } }
+
+  /* Wochenkalender */
+  .weekbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .weekbar b { margin-right: auto; }
+  .week { display: grid; grid-template-columns: 44px repeat(6, 1fr); border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; }
+  .week .head { padding: 7px; font-size: 12.5px; text-align: center; border-bottom: 1px solid var(--line); background: #fbfaf7; }
+  .week .head small { display: block; color: var(--muted); }
+  .week .head.today { color: var(--accent); }
+  .hours { position: relative; border-right: 1px solid var(--line); }
+  .hours span { position: absolute; right: 6px; font-size: 10.5px; color: var(--muted); transform: translateY(-50%); }
+  .col { position: relative; border-right: 1px solid var(--line); }
+  .col:last-child { border-right: 0; }
+  .col .hl { position: absolute; left: 0; right: 0; border-top: 1px solid #f0eee8; }
+  .blk { position: absolute; left: 3px; right: 3px; border-radius: 5px; font-size: 10.5px; padding: 2px 5px; overflow: hidden; line-height: 1.25; }
+  .blk.avail { background: var(--free); border-left: 0; left: 0; right: 0; border-radius: 0; }
+  .blk.ext { color: #1d1f1e; opacity: .9; }
+  .blk.manual { background: repeating-linear-gradient(-45deg, #4b4e4c, #4b4e4c 5px, #5b5e5c 5px, #5b5e5c 10px); color: #fff; cursor: pointer; }
+  .blk.buffer { background: repeating-linear-gradient(45deg, #f3e3d9, #f3e3d9 4px, #fbf1ea 4px, #fbf1ea 8px); border-left: 3px solid #d9a184; left: 3px; }
+  .blk.booking { background: var(--accent); color: #fff; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 13px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+
+  /* Terminarten */
+  .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .type { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 14px; cursor: pointer; border-top: 4px solid var(--c, var(--accent)); }
+  .type.on { box-shadow: 0 0 0 2px var(--ink); }
+  .type h3 { margin: 0 0 6px; font-size: 15px; }
+  .type .meta { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Verbindungen */
+  .conn { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 14px; margin-bottom: 12px; }
+  .conn-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .conn-h b { font-size: 15px; }
+  .cal-row { display: grid; grid-template-columns: 1fr 140px 150px; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .cal-row label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+
+  /* Kundensicht */
+  .phone { width: 390px; max-width: 100%; margin: 26px auto; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; padding: 26px 22px; min-height: 660px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.35); }
+  .url { font-size: 11.5px; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 5px 12px; margin: -8px 0 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .k-type { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; border-left: 4px solid var(--c, var(--accent)); }
+  .k-type:hover { background: #fbfaf7; }
+  .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+  .day { flex: 0 0 auto; width: 54px; padding: 7px 0; text-align: center; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: #fff; }
+  .day small { display: block; color: var(--muted); font-size: 10.5px; }
+  .day.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .day.on small { color: #cfe3de; }
+  .day.empty { opacity: .35; cursor: default; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .slot { border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 8px; padding: 9px 0; cursor: pointer; }
+  .slot.on { background: var(--accent); color: #fff; }
+  .summary { background: var(--accent-soft); border-radius: 10px; padding: 12px; margin: 14px 0; font-size: 13.5px; }
+  .demo-links { font-size: 12.5px; margin-top: 22px; border-top: 1px dashed var(--line); padding-top: 14px; }
+  .demo-links button { display: block; width: 100%; text-align: left; margin-top: 6px; }
+  .err { color: var(--warn); font-size: 13px; min-height: 18px; margin-top: 6px; }
+  .done-mark { width: 50px; height: 50px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 24px; margin: 18px auto 10px; }
+  .back { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0; margin-bottom: 10px; }
+
+  .toasts { position: fixed; right: 18px; top: 64px; display: flex; flex-direction: column; gap: 10px; z-index: 20; }
+  .toast { width: 320px; background: rgba(250,250,248,.98); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; box-shadow: 0 12px 30px -15px rgba(0,0,0,.4); font-size: 13px; animation: in .25s ease-out; }
+  .toast .t-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+  .toast b { display: block; font-size: 13.5px; }
+  @keyframes in { from { transform: translateY(-8px); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <b>Termin-App</b>
+  <div class="seg">
+    <button id="sw-host" class="on" onclick="setView('host')">Gastgeber</button>
+    <button id="sw-kunde" onclick="setView('kunde')">Kunde</button>
+  </div>
+  <div class="right" id="host-switch">
+    Angemeldet als <select id="me" onchange="state.me=this.value; renderAll()"></select>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- ======================= GASTGEBER ======================= -->
+<div id="view-host" class="layout">
+  <nav class="side" id="side">
+    <div class="grp">Planen</div>
+    <button data-t="kalender" class="on">Kalender</button>
+    <button data-t="buchungen">Buchungen</button>
+    <div class="grp">Einrichten</div>
+    <button data-t="arten">Terminarten</button>
+    <button data-t="verfueg">Verfügbarkeit</button>
+    <button data-t="zugang">Links &amp; Codes</button>
+    <div class="grp">Verbinden</div>
+    <button data-t="kalender-sync">Kalender-Sync</button>
+    <button data-t="benach">Benachrichtigungen</button>
+    <button data-t="team">Team</button>
+  </nav>
+
+  <main class="content">
+    <!-- Kalender -->
+    <section id="t-kalender">
+      <h1>Kalender</h1>
+      <p class="sub">Alles, was deine freien Zeiten blockiert, auf einen Blick: Buchungen samt Puffer, Termine aus verbundenen Kalendern und eigene Blocker.</p>
+      <div class="grid2">
+        <div>
+          <div class="weekbar">
+            <b id="week-label"></b>
+            <button class="btn ghost sm" onclick="state.week--; renderCalendar()">‹</button>
+            <button class="btn ghost sm" onclick="state.week=0; renderCalendar()">Heute</button>
+            <button class="btn ghost sm" onclick="state.week++; renderCalendar()">›</button>
+          </div>
+          <div class="week" id="week"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2>Zeit blockieren</h2>
+            <div class="row"><div><label class="f">Tag</label><select id="b-day"></select></div></div>
+            <div class="row" style="margin-top:8px">
+              <div><label class="f">Von</label><input id="b-from" type="time" value="12:00" step="900"></div>
+              <div><label class="f">Bis</label><input id="b-to" type="time" value="13:00" step="900"></div>
+            </div>
+            <div style="margin-top:8px"><label class="f">Bezeichnung (nur für dich)</label><input id="b-title" type="text" placeholder="z. B. Mittagspause"></div>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="b-weekly"> jede Woche wiederholen</label>
+            <button class="btn" style="width:100%;margin-top:12px" onclick="addBlock()">Blockieren</button>
+            <div class="note">Blocker klickst du im Kalender an, um sie wieder zu löschen. Kunden sehen nur, dass die Zeit belegt ist – nie den Titel.</div>
+          </div>
+          <div class="card">
+            <h2>Nächste Termine</h2>
+            <div id="next-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Buchungen -->
+    <section id="t-buchungen" class="hidden">
+      <h1>Buchungen</h1>
+      <p class="sub">Alle Buchungen deiner Terminarten. Absagen informiert den Kunden automatisch und gibt den Slot wieder frei.</p>
+      <div class="row" style="margin-bottom:12px">
+        <div style="flex:0 0 200px"><label class="f">Filter</label>
+          <select id="bk-filter" onchange="renderBookings()"><option value="kommend">Kommende</option><option value="alle">Alle</option><option value="abgesagt">Abgesagte</option></select></div>
+      </div>
+      <div class="card"><table>
+        <thead><tr><th>Wann</th><th>Terminart</th><th>Kunde</th><th>Gastgeber</th><th>Gebucht über</th><th>Status</th><th></th></tr></thead>
+        <tbody id="bk-table"></tbody>
+      </table></div>
+    </section>
+
+    <!-- Terminarten -->
+    <section id="t-arten" class="hidden">
+      <h1>Terminarten</h1>
+      <p class="sub">Jede Terminart hat eigene Dauer, Puffer, Regeln und einen eigenen Zugang.</p>
+      <div class="grid2">
+        <div>
+          <div class="types" id="types"></div>
+          <button class="btn ghost" style="margin-top:12px" onclick="addType()">+ Neue Terminart</button>
+        </div>
+        <div class="card" id="type-edit"></div>
+      </div>
+    </section>
+
+    <!-- Verfügbarkeit -->
+    <section id="t-verfueg" class="hidden">
+      <h1>Verfügbarkeit</h1>
+      <p class="sub">Deine Grundzeiten pro Wochentag. Freie Slots entstehen nur hier – minus Buchungen, Blocker und verbundene Kalender.</p>
+      <div class="grid2">
+        <div class="card">
+          <h2>Wochenplan von <span id="av-name"></span></h2>
+          <div id="av-week"></div>
+          <div class="note">Mehrere Zeiträume mit Komma trennen, z. B. <code>09:00-12:00, 13:00-17:00</code>. Leer = nicht verfügbar.</div>
+        </div>
+        <div class="card">
+          <h2>Ausnahmen</h2>
+          <div class="row"><div><label class="f">Datum</label><input type="date" id="ov-day"></div></div>
+          <div style="margin-top:8px"><label class="f">Zeiten (leer = ganzer Tag frei)</label><input type="text" id="ov-ranges" placeholder="z. B. 10:00-14:00"></div>
+          <button class="btn" style="width:100%;margin-top:10px" onclick="addOverride()">Ausnahme speichern</button>
+          <div id="ov-list" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Links & Codes -->
+    <section id="t-zugang" class="hidden">
+      <h1>Links &amp; Codes</h1>
+      <p class="sub">Wer darf was buchen? Drei Stufen pro Terminart: öffentlich, nur mit privatem Link, nur mit persönlichem Code.</p>
+      <div class="note" style="margin:0 0 16px"><b>Anders als bei Cal.com:</b> Ist eine Terminart auf „Privater Link“ oder „Code“ gestellt, gibt es <b>keine</b> öffentliche Adresse, über die man trotzdem buchen kann. Ohne gültigen Link oder Code ist sie nicht sichtbar.</div>
+      <div class="grid2">
+        <div class="stack">
+          <div class="card">
+            <h2>Private Links</h2>
+            <table><thead><tr><th>Für</th><th>Terminart</th><th>Nutzungen</th><th>Gültig bis</th><th>Status</th><th></th></tr></thead><tbody id="lk-table"></tbody></table>
+          </div>
+          <div class="card">
+            <h2>Persönliche Codes</h2>
+            <table><thead><tr><th>Kunde</th><th>Code</th><th>Darf buchen</th><th>Buchungen</th><th></th></tr></thead><tbody id="cd-table"></tbody></table>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2>Neuer privater Link</h2>
+            <label class="f">Für wen (nur für dich)</label><input type="text" id="lk-label" placeholder="z. B. Tom">
+            <div style="margin-top:8px"><label class="f">Terminart</label><select id="lk-type"></select></div>
+            <div class="row" style="margin-top:8px">
+              <div><label class="f">Nutzungen</label><input type="number" id="lk-uses" value="1" min="1"></div>
+              <div><label class="f">Gültig (Tage)</label><input type="number" id="lk-days" value="14" min="1"></div>
+            </div>
+            <button class="btn" style="width:100%;margin-top:12px" onclick="addLink()">Link erzeugen &amp; kopieren</button>
+          </div>
+          <div class="card">
+            <h2>Neuer Code</h2>
+            <label class="f">Name</label><input type="text" id="cd-name" placeholder="z. B. Anna Schulz">
+            <div style="margin-top:8px"><label class="f">E-Mail</label><input type="email" id="cd-mail" placeholder="anna@example.de"></div>
+            <div style="margin-top:8px"><label class="f">Darf buchen</label><div id="cd-types"></div></div>
+            <button class="btn" style="width:100%;margin-top:12px" onclick="addCode()">Code erzeugen</button>
+            <div class="note">Ein Code ist wie ein Passwort für einen Kunden: dauerhaft gültig, bis du ihn sperrst. Ein Link ist für einmalige oder begrenzte Buchungen.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kalender-Sync -->
+    <section id="t-kalender-sync" class="hidden">
+      <h1>Kalender-Sync</h1>
+      <p class="sub">Termine aus deinen anderen Kalendern blockieren automatisch deine freien Zeiten. Buchungen werden auf Wunsch zurückgeschrieben.</p>
+      <div class="grid2">
+        <div id="conn-list"></div>
+        <div class="stack">
+          <div class="card">
+            <h2>Kalender verbinden</h2>
+            <div class="stack" style="gap:8px">
+              <button class="btn ghost" onclick="connect('Google')">Google Kalender</button>
+              <button class="btn ghost" onclick="connect('Outlook')">Outlook / Microsoft 365</button>
+              <button class="btn ghost" onclick="connect('iCloud')">Apple iCloud (CalDAV)</button>
+              <button class="btn ghost" onclick="connect('ICS')">Abo-Link (.ics) – nur lesen</button>
+            </div>
+            <div class="note"><b>Auf Konflikte prüfen:</b> Termine aus diesem Kalender blockieren deine Slots.<br><b>Buchungen eintragen:</b> genau ein Kalender pro Person bekommt neue Buchungen. „Nirgends“ ist erlaubt.</div>
+          </div>
+          <div class="card">
+            <h2>Dein Abo-Link</h2>
+            <p class="sub" style="margin:0 0 8px">Alle deine Buchungen als Kalender-Abo, z. B. für eine App ohne Schreibzugriff.</p>
+            <code style="display:block;overflow:hidden;text-overflow:ellipsis">https://termine.example.de/feed/marvin-8f2k…ics</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benachrichtigungen -->
+    <section id="t-benach" class="hidden">
+      <h1>Benachrichtigungen</h1>
+      <p class="sub">Wer wann wie Bescheid bekommt.</p>
+      <div class="grid2">
+        <div class="card">
+          <table>
+            <thead><tr><th>Ereignis</th><th>Push</th><th>E-Mail</th><th>An</th></tr></thead>
+            <tbody>
+              <tr><td>Neue Buchung</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td>Gastgeber</td></tr>
+              <tr><td>Buchungsbestätigung</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td>Kunde</td></tr>
+              <tr><td>Erinnerung 24 h vorher</td><td><input type="checkbox"></td><td><input type="checkbox" checked></td><td>Kunde</td></tr>
+              <tr><td>Erinnerung 1 h vorher</td><td><input type="checkbox" checked></td><td><input type="checkbox"></td><td>Kunde</td></tr>
+              <tr><td>Erinnerung 30 min vorher</td><td><input type="checkbox" checked></td><td><input type="checkbox"></td><td>Gastgeber</td></tr>
+              <tr><td>Absage / Umbuchung</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td>beide</td></tr>
+              <tr><td>Sync-Fehler (Kalender nicht erreichbar)</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td>Gastgeber</td></tr>
+            </tbody>
+          </table>
+          <div class="row" style="margin-top:14px">
+            <div style="flex:0"><button class="btn ghost" onclick="toast('Push an dich','Neue Buchung','Tom · Verifikationstermin · Mo 10:00')">Vorschau: neue Buchung</button></div>
+            <div style="flex:0"><button class="btn ghost" onclick="toast('Push an Kunde','Termin in 1 Stunde','Verifikationstermin um 10:00 bei Marvin')">Vorschau: Erinnerung</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Push auf dem Handy</h2>
+          <p class="sub" style="margin:0">Die App ist eine installierbare Web-App. Push geht auf Android und Desktop direkt, auf dem iPhone erst nach „Zum Home-Bildschirm“ (iOS 16.4+). Kunden bekommen deshalb immer zusätzlich E-Mails.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team -->
+    <section id="t-team" class="hidden">
+      <h1>Team</h1>
+      <p class="sub">Mehrere Gastgeber mit eigenen Kalendern und Zeiten. Terminarten können einer Person oder mehreren gehören.</p>
+      <div class="grid2">
+        <div class="card"><table>
+          <thead><tr><th>Name</th><th>Rolle</th><th>Verbundene Kalender</th><th>Terminarten</th></tr></thead>
+          <tbody id="tm-table"></tbody>
+        </table></div>
+        <div class="stack">
+          <div class="card">
+            <h2>Person einladen</h2>
+            <label class="f">Name</label><input type="text" id="tm-name" placeholder="z. B. Jana">
+            <div style="margin-top:8px"><label class="f">Rolle</label><select id="tm-role"><option>Mitglied</option><option>Admin</option></select></div>
+            <button class="btn" style="width:100%;margin-top:12px" onclick="addUser()">Einladen</button>
+          </div>
+          <div class="card">
+            <h2>Gemeinsame Terminarten</h2>
+            <p style="margin:0 0 6px"><b>Reihum:</b> Kunde sieht alle Zeiten, in denen <i>irgendwer</i> frei ist. Zugeteilt wird, wer frei ist und am wenigsten Termine hat.</p>
+            <p style="margin:0"><b>Gemeinsam:</b> Kunde sieht nur Zeiten, in denen <i>alle</i> frei sind. Der Termin blockiert alle.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ======================= KUNDE ======================= -->
+<div id="view-kunde" class="hidden">
+  <div class="phone">
+    <div class="url" id="k-url"></div>
+    <div id="k-body"></div>
+  </div>
+</div>
+
+<script>
+/* =================== Hilfsfunktionen =================== */
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WDL = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const fmtDay = s => { const d = parseIso(s); return WD[d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const overlaps = (a, b) => a.from < b.to && b.from < a.to;
+const rnd = (n, abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') => Array.from({ length: n }, () => abc[Math.floor(Math.random() * abc.length)]).join('');
+const parseRanges = s => s.split(',').map(x => x.trim()).filter(Boolean).map(x => {
+  const m = x.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
+  return m ? [ +m[1] * 60 + +m[2], +m[3] * 60 + +m[4] ] : null;
+}).filter(r => r && r[1] > r[0]);
+const fmtRanges = r => r.map(([a, b]) => hm(a) + '-' + hm(b)).join(', ');
+
+const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+const MONDAY0 = addDays(TODAY, -((TODAY.getDay() + 6) % 7));
+const D = n => iso(addDays(MONDAY0, n)); // Tag n ab Montag dieser Woche
+
+/* =================== Beispieldaten =================== */
+const state = {
+  me: 'marvin', week: 0, tab: 'kalender', editType: 'vt',
+  users: [
+    { id: 'marvin', name: 'Marvin', role: 'Admin' },
+    { id: 'lisa', name: 'Lisa', role: 'Mitglied' },
+  ],
+  schedules: {
+    marvin: { 1: [[540, 720], [780, 1020]], 2: [[540, 720], [780, 1020]], 3: [[540, 720]], 4: [[540, 720], [780, 1020]], 5: [[540, 840]], 6: [] , 0: [] },
+    lisa:   { 1: [[600, 1080]], 2: [[600, 1080]], 3: [[600, 1080]], 4: [], 5: [[600, 900]], 6: [], 0: [] },
+  },
+  overrides: [ { userId: 'marvin', day: D(9), ranges: [] } ],
+  types: [
+    { id: 'vt', title: 'Verifikationstermin', slug: 'verifikation', color: '#1f5f55', dur: 60, bb: 60, ba: 30, step: 30, notice: 6, horizon: 14, location: 'Persönlich', hosts: ['marvin'], mode: 'einzeln', access: 'link' },
+    { id: 'eg', title: 'Erstgespräch', slug: 'erstgespraech', color: '#b06a2c', dur: 30, bb: 0, ba: 15, step: 15, notice: 12, horizon: 21, location: 'Telefon', hosts: ['marvin', 'lisa'], mode: 'reihum', access: 'oeffentlich' },
+    { id: 'ws', title: 'Workshop zu zweit', slug: 'workshop', color: '#5b5fa8', dur: 120, bb: 15, ba: 15, step: 30, notice: 48, horizon: 30, location: 'Persönlich', hosts: ['marvin', 'lisa'], mode: 'gemeinsam', access: 'code' },
+  ],
+  connections: [
+    { id: 'c1', userId: 'marvin', provider: 'Google', account: 'privat', status: 'ok', synced: 'vor 2 Min.', calendars: [
+      { id: 'gp', name: 'Privat', color: '#c9d4ea', check: true },
+      { id: 'gs', name: 'Sport', color: '#e6dcc4', check: false },
+    ] },
+    { id: 'c2', userId: 'marvin', provider: 'iCloud', account: 'Familie', status: 'ok', synced: 'vor 5 Min.', calendars: [
+      { id: 'if', name: 'Familie', color: '#e3d0e0', check: true },
+    ] },
+    { id: 'c3', userId: 'lisa', provider: 'Outlook', account: 'Arbeit', status: 'fehler', synced: 'vor 3 Std.', calendars: [
+      { id: 'lo', name: 'Kalender', color: '#d6e4d2', check: true },
+    ] },
+  ],
+  writeTarget: { marvin: null, lisa: null },
+  external: [
+    { calId: 'gp', day: D(1), from: 600, to: 660, title: 'Zahnarzt' },
+    { calId: 'gs', day: D(1), from: 1020, to: 1080, title: 'Laufen' },
+    { calId: 'gs', day: D(3), from: 540, to: 600, title: 'Fitness' },
+    { calId: 'if', day: D(4), from: 780, to: 900, title: 'Geburtstag Oma' },
+    { calId: 'gp', day: D(8), from: 840, to: 960, title: 'Werkstatt' },
+    { calId: 'lo', day: D(2), from: 600, to: 720, title: 'Teammeeting' },
+    { calId: 'lo', day: D(9), from: 780, to: 840, title: 'Kundencall' },
+  ],
+  blocks: [
+    { id: 'b1', userId: 'marvin', day: null, weekday: 3, from: 720, to: 780, title: 'Mittag (jede Woche)' },
+    { id: 'b2', userId: 'marvin', day: D(7), weekday: null, from: 540, to: 660, title: 'Papierkram' },
+  ],
+  bookings: [
+    { id: 1, typeId: 'vt', hostIds: ['marvin'], day: D(2), from: 840, to: 900, name: 'Jonas Becker', email: 'jonas@example.de', via: 'Link · Jonas', status: 'bestätigt' },
+    { id: 2, typeId: 'eg', hostIds: ['lisa'], day: D(1), from: 660, to: 690, name: 'Sara Yilmaz', email: 'sara@example.de', via: 'öffentlich', status: 'bestätigt' },
+    { id: 3, typeId: 'vt', hostIds: ['marvin'], day: D(4), from: 600, to: 660, name: 'Anna Schulz', email: 'anna@example.de', via: 'Code · Anna', status: 'abgesagt' },
+  ],
+  links: [
+    { token: 'k8x2q7', typeId: 'vt', label: 'Tom', max: 1, used: 0, expires: D(20), active: true },
+    { token: 'p3m9ra', typeId: 'vt', label: 'Jonas', max: 1, used: 1, expires: D(20), active: true },
+    { token: 'z7tq4w', typeId: 'vt', label: 'Familie Kühn', max: 3, used: 1, expires: D(-2), active: true },
+  ],
+  codes: [
+    { code: 'SCHU-7K2Q', name: 'Anna Schulz', email: 'anna@example.de', types: ['vt', 'ws'], active: true },
+    { code: 'HEIN-3MXA', name: 'Lena Hein', email: 'lena@example.de', types: ['ws'], active: true },
+  ],
+};
+let nextId = 10;
+
+/* =================== Kernlogik: Belegt & frei =================== */
+const typeOf = id => state.types.find(t => t.id === id);
+const userOf = id => state.users.find(u => u.id === id);
+const calOf = id => { for (const c of state.connections) for (const k of c.calendars) if (k.id === id) return { conn: c, cal: k }; return null; };
+
+function rangesFor(userId, day) {
+  const ov = state.overrides.find(o => o.userId === userId && o.day === day);
+  if (ov) return ov.ranges;
+  return (state.schedules[userId] || {})[parseIso(day).getDay()] || [];
+}
+// Alles, was einen Gastgeber an einem Tag blockiert
+function busyFor(userId, day) {
+  const out = [];
+  state.bookings.filter(b => b.status === 'bestätigt' && b.day === day && b.hostIds.includes(userId)).forEach(b => {
+    const t = typeOf(b.typeId);
+    out.push({ from: b.from - t.bb, to: b.to + t.ba, kind: 'booking' });
+  });
+  state.blocks.filter(x => x.userId === userId && (x.day === day || x.weekday === parseIso(day).getDay())).forEach(x => out.push({ from: x.from, to: x.to, kind: 'block' }));
+  state.external.forEach(e => {
+    if (e.day !== day) return;
+    const c = calOf(e.calId);
+    if (c && c.conn.userId === userId && c.cal.check) out.push({ from: e.from, to: e.to, kind: 'ext' });
+  });
+  return out;
+}
+function freeForHost(type, userId, day) {
+  const now = new Date(); const out = [];
+  const dayDate = parseIso(day);
+  if ((dayDate - TODAY) / 864e5 > type.horizon) return out;
+  const busy = busyFor(userId, day);
+  rangesFor(userId, day).forEach(([a, b]) => {
+    for (let t = a; t + type.dur <= b; t += type.step) {
+      const start = new Date(dayDate); start.setMinutes(t);
+      if (start - now < type.notice * 36e5) continue;
+      const need = { from: t - type.bb, to: t + type.dur + type.ba };
+      if (!busy.some(x => overlaps(need, x))) out.push(t);
+    }
+  });
+  return out;
+}
+// Freie Slots einer Terminart: { minute: [Gastgeber, die frei sind] }
+function freeSlots(type, day) {
+  const per = type.hosts.map(h => ({ h, s: new Set(freeForHost(type, h, day)) }));
+  const all = [...new Set(per.flatMap(p => [...p.s]))].sort((a, b) => a - b);
+  const res = [];
+  all.forEach(t => {
+    const free = per.filter(p => p.s.has(t)).map(p => p.h);
+    if (type.mode === 'gemeinsam' ? free.length === type.hosts.length : free.length > 0) res.push({ t, free });
+  });
+  if (type.mode === 'einzeln') return res.filter(r => r.free.includes(type.hosts[0]));
+  return res;
+}
+function assignHosts(type, free) {
+  if (type.mode === 'gemeinsam') return [...type.hosts];
+  if (type.mode === 'einzeln') return [type.hosts[0]];
+  const load = h => state.bookings.filter(b => b.status === 'bestätigt' && b.hostIds.includes(h)).length;
+  return [free.slice().sort((a, b) => load(a) - load(b))[0]];
+}
+function linkValid(l) {
+  if (!l || !l.active) return 'Dieser Link wurde gelöscht.';
+  if (l.used >= l.max) return 'Dieser Link wurde schon benutzt.';
+  if (l.expires < iso(TODAY)) return 'Dieser Link ist abgelaufen.';
+  return null;
+}
+
+/* =================== Gastgeber: Navigation =================== */
+document.querySelectorAll('#side button').forEach(b => b.onclick = () => { state.tab = b.dataset.t; renderTabs(); });
+function renderTabs() {
+  document.querySelectorAll('#side button').forEach(b => b.classList.toggle('on', b.dataset.t === state.tab));
+  ['kalender', 'buchungen', 'arten', 'verfueg', 'zugang', 'kalender-sync', 'benach', 'team'].forEach(t => document.getElementById('t-' + t).classList.toggle('hidden', t !== state.tab));
+}
+function setView(v) {
+  document.getElementById('view-host').classList.toggle('hidden', v !== 'host');
+  document.getElementById('view-kunde').classList.toggle('hidden', v !== 'kunde');
+  document.getElementById('host-switch').classList.toggle('hidden', v !== 'host');
+  document.getElementById('sw-host').classList.toggle('on', v === 'host');
+  document.getElementById('sw-kunde').classList.toggle('on', v === 'kunde');
+  if (v === 'kunde') kStart(); else renderAll();
+}
+
+/* =================== Kalender =================== */
+const GS = 7 * 60, GE = 20 * 60, PX = 0.72;
+function renderCalendar() {
+  const me = state.me, start = addDays(MONDAY0, state.week * 7);
+  const days = [0, 1, 2, 3, 4, 5].map(i => iso(addDays(start, i)));
+  document.getElementById('week-label').textContent = fmtDay(days[0]) + ' – ' + fmtDay(days[5]);
+  const y = m => (m - GS) * PX, h = (GE - GS) * PX;
+  let html = '<div class="head"></div>' + days.map(d => `<div class="head ${d === iso(TODAY) ? 'today' : ''}"><b>${WD[parseIso(d).getDay()]}</b><small>${parseIso(d).getDate()}.${parseIso(d).getMonth() + 1}.</small></div>`).join('');
+  let hrs = ''; for (let m = GS; m <= GE; m += 60) hrs += `<span style="top:${y(m)}px">${m / 60}</span>`;
+  html += `<div class="hours" style="height:${h}px">${hrs}</div>`;
+  days.forEach(day => {
+    let c = '';
+    for (let m = GS; m < GE; m += 60) c += `<div class="hl" style="top:${y(m)}px"></div>`;
+    rangesFor(me, day).forEach(([a, b]) => c += `<div class="blk avail" style="top:${y(a)}px;height:${(b - a) * PX}px"></div>`);
+    state.external.filter(e => e.day === day).forEach(e => {
+      const k = calOf(e.calId); if (!k || k.conn.userId !== me) return;
+      const op = k.cal.check ? '' : 'opacity:.35;';
+      c += `<div class="blk ext" title="${esc(k.conn.provider)} · ${esc(k.cal.name)}${k.cal.check ? '' : ' (blockiert nicht)'}" style="${op}background:${k.cal.color};top:${y(e.from)}px;height:${(e.to - e.from) * PX}px">${esc(e.title)}<br><small>${esc(k.cal.name)}</small></div>`;
+    });
+    state.blocks.filter(x => x.userId === me && (x.day === day || x.weekday === parseIso(day).getDay())).forEach(x =>
+      c += `<div class="blk manual" title="Klicken zum Löschen" onclick="removeBlock('${x.id}')" style="top:${y(x.from)}px;height:${(x.to - x.from) * PX}px">${esc(x.title)}</div>`);
+    state.bookings.filter(b => b.status === 'bestätigt' && b.day === day && b.hostIds.includes(me)).forEach(b => {
+      const t = typeOf(b.typeId);
+      if (t.bb) c += `<div class="blk buffer" style="top:${y(b.from - t.bb)}px;height:${t.bb * PX}px"></div>`;
+      if (t.ba) c += `<div class="blk buffer" style="top:${y(b.to)}px;height:${t.ba * PX}px"></div>`;
+      c += `<div class="blk booking" style="background:${t.color};top:${y(b.from)}px;height:${(b.to - b.from) * PX}px"><b>${hm(b.from)}</b> ${esc(b.name)}<br><small>${esc(t.title)}</small></div>`;
+    });
+    html += `<div class="col" style="height:${h}px">${c}</div>`;
+  });
+  document.getElementById('week').innerHTML = html;
+  document.getElementById('legend').innerHTML =
+    `<span><i style="background:var(--free)"></i>Verfügbar</span><span><i style="background:var(--accent)"></i>Buchung</span>
+     <span><i style="background:repeating-linear-gradient(45deg,#f3e3d9,#f3e3d9 3px,#fbf1ea 3px,#fbf1ea 6px);border-left:2px solid #d9a184"></i>Puffer</span>
+     <span><i style="background:#4b4e4c"></i>Blocker</span>` +
+    state.connections.filter(c => c.userId === me).flatMap(c => c.calendars.map(k => `<span><i style="background:${k.color}"></i>${esc(k.name)} (${c.provider})${k.check ? '' : ' – blockiert nicht'}</span>`)).join('');
+  document.getElementById('b-day').innerHTML = days.map(d => `<option value="${d}">${fmtDay(d)}</option>`).join('');
+  const nx = state.bookings.filter(b => b.status === 'bestätigt' && b.hostIds.includes(me) && b.day >= iso(TODAY)).sort((a, b) => (a.day + hm(a.from)).localeCompare(b.day + hm(b.from))).slice(0, 5);
+  document.getElementById('next-list').innerHTML = nx.map(b => `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="dot" style="background:${typeOf(b.typeId).color}"></span><b>${fmtDay(b.day)} ${hm(b.from)}</b> · ${esc(b.name)}<br><small style="color:var(--muted)">${esc(typeOf(b.typeId).title)}</small></div>`).join('') || '<p class="sub" style="margin:0">Keine kommenden Termine.</p>';
+}
+function addBlock() {
+  const day = document.getElementById('b-day').value, from = toMin(document.getElementById('b-from').value), to = toMin(document.getElementById('b-to').value);
+  if (to <= from) return alert('Ende muss nach dem Start liegen.');
+  const weekly = document.getElementById('b-weekly').checked;
+  state.blocks.push({ id: 'b' + nextId++, userId: state.me, day: weekly ? null : day, weekday: weekly ? parseIso(day).getDay() : null, from, to, title: document.getElementById('b-title').value.trim() || 'Blockiert' });
+  renderAll();
+}
+function removeBlock(id) { if (confirm('Blocker löschen?')) { state.blocks = state.blocks.filter(b => b.id !== id); renderAll(); } }
+
+/* =================== Buchungen =================== */
+function renderBookings() {
+  const f = document.getElementById('bk-filter').value;
+  let rows = state.bookings.slice().sort((a, b) => (a.day + hm(a.from)).localeCompare(b.day + hm(b.from)));
+  if (f === 'kommend') rows = rows.filter(b => b.status === 'bestätigt' && b.day >= iso(TODAY));
+  if (f === 'abgesagt') rows = rows.filter(b => b.status === 'abgesagt');
+  document.getElementById('bk-table').innerHTML = rows.map(b => {
+    const t = typeOf(b.typeId);
+    return `<tr><td><b>${fmtDay(b.day)}</b> ${hm(b.from)}–${hm(b.to)}</td><td><span class="dot" style="background:${t.color}"></span>${esc(t.title)}</td>
+      <td>${esc(b.name)}<br><small style="color:var(--muted)">${esc(b.email)}</small></td><td>${b.hostIds.map(h => esc(userOf(h).name)).join(', ')}</td>
+      <td><span class="pill grey">${esc(b.via)}</span></td><td>${b.status === 'bestätigt' ? '<span class="pill">bestätigt</span>' : '<span class="pill warn">abgesagt</span>'}</td>
+      <td>${b.status === 'bestätigt' ? `<button class="btn danger sm" onclick="cancelBooking(${b.id})">Absagen</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="sub">Nichts gefunden.</td></tr>';
+}
+function cancelBooking(id) {
+  const b = state.bookings.find(x => x.id === id); b.status = 'abgesagt';
+  toast('E-Mail an Kunde', 'Termin abgesagt', `${b.name} wurde informiert. Der Slot ist wieder frei.`);
+  renderAll();
+}
+
+/* =================== Terminarten =================== */
+const ACCESS = { oeffentlich: 'Öffentlich', link: 'Nur privater Link', code: 'Nur mit Code' };
+const MODE = { einzeln: 'Eine Person', reihum: 'Reihum', gemeinsam: 'Gemeinsam' };
+function renderTypes() {
+  document.getElementById('types').innerHTML = state.types.map(t => `
+    <div class="type ${t.id === state.editType ? 'on' : ''}" style="--c:${t.color}" onclick="state.editType='${t.id}';renderTypes()">
+      <h3>${esc(t.title)}</h3>
+      <div class="meta"><span class="pill grey">${t.dur} Min.</span><span class="pill grey">Puffer ${t.bb}/${t.ba}</span>
+      <span class="pill ${t.access === 'oeffentlich' ? 'grey' : ''}">${ACCESS[t.access]}</span>
+      ${t.hosts.length > 1 ? `<span class="pill grey">${MODE[t.mode]}: ${t.hosts.map(h => esc(userOf(h).name)).join(', ')}</span>` : ''}</div>
+    </div>`).join('');
+  const t = typeOf(state.editType); if (!t) return;
+  const num = (k, l, step = 5) => `<div><label class="f">${l}</label><input type="number" min="0" step="${step}" value="${t[k]}" onchange="setType('${k}', +this.value)"></div>`;
+  document.getElementById('type-edit').innerHTML = `
+    <h2>Bearbeiten</h2>
+    <label class="f">Titel</label><input type="text" value="${esc(t.title)}" onchange="setType('title', this.value)">
+    <div class="row" style="margin-top:8px">${num('dur', 'Dauer (Min.)', 15)}${num('step', 'Raster (Min.)', 15)}</div>
+    <div class="row" style="margin-top:8px">${num('bb', 'Puffer davor')}${num('ba', 'Puffer danach')}</div>
+    <div class="row" style="margin-top:8px">${num('notice', 'Vorlauf (Std.)', 1)}${num('horizon', 'Max. Tage voraus', 1)}</div>
+    <div class="row" style="margin-top:8px">
+      <div><label class="f">Ort</label><select onchange="setType('location', this.value)">${['Persönlich', 'Telefon', 'Video', 'Beim Kunden'].map(o => `<option ${o === t.location ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div><label class="f">Farbe</label><input type="color" value="${t.color}" onchange="setType('color', this.value)" style="width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff"></div>
+    </div>
+    <div style="margin-top:8px"><label class="f">Wer darf buchen?</label><select onchange="setType('access', this.value)">${Object.entries(ACCESS).map(([k, v]) => `<option value="${k}" ${k === t.access ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div style="margin-top:8px"><label class="f">Gastgeber</label>${state.users.map(u => `<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" ${t.hosts.includes(u.id) ? 'checked' : ''} onchange="toggleHost('${u.id}', this.checked)"> ${esc(u.name)}</label>`).join('')}</div>
+    ${t.hosts.length > 1 ? `<div style="margin-top:8px"><label class="f">Bei mehreren Gastgebern</label><select onchange="setType('mode', this.value)">${['reihum', 'gemeinsam'].map(k => `<option value="${k}" ${k === t.mode ? 'selected' : ''}>${MODE[k]}</option>`).join('')}</select></div>` : ''}
+    <div class="note">${t.access === 'oeffentlich'
+      ? `Öffentliche Adresse: <code>termine.example.de/${esc(t.slug)}</code>`
+      : `Keine öffentliche Adresse. Buchbar nur über ${t.access === 'link' ? 'private Links' : 'persönliche Codes'} – siehe „Links &amp; Codes“.`}</div>
+    <button class="btn danger sm" style="margin-top:12px" onclick="deleteType()">Terminart löschen</button>`;
+}
+function setType(k, v) {
+  const t = typeOf(state.editType); t[k] = v;
+  if (k === 'dur' || k === 'step') t[k] = Math.max(5, v);
+  renderAll();
+}
+function toggleHost(uid, on) {
+  const t = typeOf(state.editType);
+  t.hosts = on ? [...new Set([...t.hosts, uid])] : t.hosts.filter(h => h !== uid);
+  if (!t.hosts.length) t.hosts = [uid];
+  if (t.hosts.length === 1) t.mode = 'einzeln'; else if (t.mode === 'einzeln') t.mode = 'reihum';
+  renderAll();
+}
+function addType() {
+  const id = 't' + nextId++;
+  state.types.push({ id, title: 'Neue Terminart', slug: 'neu-' + id, color: '#7a6a55', dur: 45, bb: 0, ba: 15, step: 15, notice: 12, horizon: 14, location: 'Persönlich', hosts: [state.me], mode: 'einzeln', access: 'link' });
+  state.editType = id; renderAll();
+}
+function deleteType() {
+  if (state.types.length < 2) return alert('Mindestens eine Terminart muss bleiben.');
+  if (!confirm('Terminart löschen? Bestehende Buchungen bleiben erhalten.')) return;
+  const id = state.editType;
+  if (state.bookings.some(b => b.typeId === id)) return alert('Es gibt Buchungen für diese Terminart. Im echten System würde sie archiviert statt gelöscht.');
+  state.types = state.types.filter(t => t.id !== id); state.editType = state.types[0].id; renderAll();
+}
+
+/* =================== Verfügbarkeit =================== */
+function renderAvailability() {
+  const me = state.me;
+  document.getElementById('av-name').textContent = userOf(me).name;
+  document.getElementById('av-week').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `
+    <div class="row" style="align-items:center;padding:5px 0;border-bottom:1px solid var(--line)">
+      <div style="flex:0 0 100px">${WDL[d]}</div>
+      <div><input type="text" value="${fmtRanges(state.schedules[me][d] || [])}" placeholder="nicht verfügbar" onchange="state.schedules['${me}'][${d}]=parseRanges(this.value);renderAll()"></div>
+    </div>`).join('');
+  const ov = state.overrides.filter(o => o.userId === me).sort((a, b) => a.day.localeCompare(b.day));
+  document.getElementById('ov-list').innerHTML = ov.map(o => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+      <span><b>${fmtDay(o.day)}</b> ${o.ranges.length ? fmtRanges(o.ranges) : '<span class="pill warn">frei</span>'}</span>
+      <button class="btn ghost sm" onclick="state.overrides=state.overrides.filter(x=>!(x.userId==='${me}'&&x.day==='${o.day}'));renderAll()">✕</button></div>`).join('') || '<p class="sub" style="margin:0">Keine Ausnahmen.</p>';
+  if (!document.getElementById('ov-day').value) document.getElementById('ov-day').value = D(9);
+}
+function addOverride() {
+  const day = document.getElementById('ov-day').value; if (!day) return;
+  state.overrides = state.overrides.filter(o => !(o.userId === state.me && o.day === day));
+  state.overrides.push({ userId: state.me, day, ranges: parseRanges(document.getElementById('ov-ranges').value) });
+  document.getElementById('ov-ranges').value = ''; renderAll();
+}
+
+/* =================== Links & Codes =================== */
+function renderAccess() {
+  document.getElementById('lk-table').innerHTML = state.links.map((l, i) => {
+    const err = linkValid(l);
+    return `<tr><td><b>${esc(l.label)}</b><br><code>…/b/${l.token}</code></td><td>${esc(typeOf(l.typeId)?.title || '–')}</td>
+      <td>${l.used} / ${l.max}</td><td>${fmtDay(l.expires)}</td>
+      <td>${err ? `<span class="pill warn">${l.used >= l.max ? 'verbraucht' : l.active ? 'abgelaufen' : 'gelöscht'}</span>` : '<span class="pill">gültig</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn ghost sm" onclick="copyLink('${l.token}')">Kopieren</button>
+      <button class="btn danger sm" onclick="state.links.splice(${i},1);renderAll()">✕</button></td></tr>`;
+  }).join('');
+  document.getElementById('cd-table').innerHTML = state.codes.map((c, i) => `
+    <tr><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.email)}</small></td><td><code>${c.code}</code></td>
+    <td>${c.types.map(t => `<span class="pill grey">${esc(typeOf(t)?.title || '–')}</span>`).join(' ')}</td>
+    <td>${state.bookings.filter(b => b.via === 'Code · ' + c.name.split(' ')[0]).length}</td>
+    <td><button class="btn ${c.active ? 'ghost' : ''} sm" onclick="state.codes[${i}].active=!state.codes[${i}].active;renderAll()">${c.active ? 'Sperren' : 'Freischalten'}</button></td></tr>`).join('');
+  const restricted = state.types.filter(t => t.access !== 'oeffentlich');
+  document.getElementById('lk-type').innerHTML = state.types.map(t => `<option value="${t.id}">${esc(t.title)}${t.access === 'link' ? '' : ' (' + ACCESS[t.access] + ')'}</option>`).join('');
+  document.getElementById('cd-types').innerHTML = restricted.map(t => `<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" value="${t.id}" checked> ${esc(t.title)}</label>`).join('') || '<p class="sub">Keine geschützten Terminarten.</p>';
+}
+function addLink() {
+  const label = document.getElementById('lk-label').value.trim() || 'Ohne Namen';
+  const token = rnd(6, 'abcdefghjkmnpqrstuvwxyz23456789');
+  state.links.unshift({ token, typeId: document.getElementById('lk-type').value, label, max: Math.max(1, +document.getElementById('lk-uses').value || 1), used: 0, expires: iso(addDays(TODAY, Math.max(1, +document.getElementById('lk-days').value || 14))), active: true });
+  document.getElementById('lk-label').value = '';
+  copyLink(token); renderAll();
+}
+function copyLink(token) { toast('Kopiert', 'Link in der Zwischenablage', `termine.example.de/b/${token}`); }
+function addCode() {
+  const name = document.getElementById('cd-name').value.trim(), email = document.getElementById('cd-mail').value.trim();
+  if (!name || !email) return alert('Name und E-Mail angeben.');
+  const types = [...document.querySelectorAll('#cd-types input:checked')].map(x => x.value);
+  const pre = (name.split(' ').pop().toUpperCase().replace(/[^A-Z]/g, '') + 'XXXX').slice(0, 4);
+  const code = pre + '-' + rnd(4);
+  state.codes.unshift({ code, name, email, types, active: true });
+  document.getElementById('cd-name').value = ''; document.getElementById('cd-mail').value = '';
+  toast('Code erzeugt', code, `Für ${name}. Schick ihn zusammen mit termine.example.de/code`); renderAll();
+}
+
+/* =================== Kalender-Sync =================== */
+function renderSync() {
+  const me = state.me;
+  const mine = state.connections.filter(c => c.userId === me);
+  const allCals = mine.flatMap(c => c.calendars.map(k => ({ c, k })));
+  document.getElementById('conn-list').innerHTML = mine.map(c => `
+    <div class="conn">
+      <div class="conn-h"><b>${esc(c.provider)}</b><span class="pill grey">${esc(c.account)}</span>
+        ${c.status === 'ok' ? `<span class="pill">synchron · ${c.synced}</span>` : `<span class="pill warn">Fehler · letzter Abgleich ${c.synced}</span>`}
+        <span style="margin-left:auto"></span>
+        <button class="btn ghost sm" onclick="syncNow('${c.id}')">Jetzt abgleichen</button>
+        <button class="btn danger sm" onclick="disconnect('${c.id}')">Trennen</button></div>
+      ${c.status !== 'ok' ? '<div class="note" style="margin:0 0 8px;color:var(--warn)">Anmeldung abgelaufen. Solange blockieren Termine aus diesem Kalender nichts – bitte neu verbinden.</div>' : ''}
+      ${c.calendars.map(k => `<div class="cal-row"><span><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</span>
+        <label><span class="switch-t"><input type="checkbox" ${k.check ? 'checked' : ''} ${c.provider === 'ICS' ? '' : ''} onchange="setCheck('${k.id}', this.checked)"><span></span></span>Konflikte prüfen</label>
+        <label>${c.provider === 'ICS' ? '<span class="pill grey">nur lesen</span>' : `<input type="radio" name="wt" ${state.writeTarget[me] === k.id ? 'checked' : ''} onchange="state.writeTarget['${me}']='${k.id}';renderAll()"> Buchungen eintragen`}</label></div>`).join('')}
+    </div>`).join('') + `
+    <div class="conn"><label style="display:flex;gap:8px;align-items:center"><input type="radio" name="wt" ${!state.writeTarget[me] ? 'checked' : ''} onchange="state.writeTarget['${me}']=null;renderAll()"> Buchungen <b>nirgends</b> eintragen (nur in dieser App)</label></div>
+    ${!mine.length ? '<p class="sub">Noch kein Kalender verbunden.</p>' : ''}`;
+}
+function setCheck(id, on) { calOf(id).cal.check = on; renderAll(); toast('Kalender-Sync', on ? 'Kalender blockiert jetzt' : 'Kalender blockiert nicht mehr', 'Freie Slots wurden neu berechnet.'); }
+function syncNow(id) { const c = state.connections.find(x => x.id === id); c.status = 'ok'; c.synced = 'gerade eben'; renderAll(); toast('Kalender-Sync', c.provider + ' abgeglichen', 'Änderungen übernommen.'); }
+function disconnect(id) {
+  if (!confirm('Verbindung trennen? Termine daraus blockieren dann nichts mehr.')) return;
+  const c = state.connections.find(x => x.id === id);
+  if (c.calendars.some(k => k.id === state.writeTarget[c.userId])) state.writeTarget[c.userId] = null;
+  state.connections = state.connections.filter(x => x.id !== id); renderAll();
+}
+function connect(p) {
+  const id = 'c' + nextId++, calId = 'k' + nextId++;
+  const names = { Google: 'Privat', Outlook: 'Kalender', iCloud: 'Zuhause', ICS: 'Vereinskalender' };
+  state.connections.push({ id, userId: state.me, provider: p, account: p === 'ICS' ? 'Abo-Link' : 'neu', status: 'ok', synced: 'gerade eben', calendars: [{ id: calId, name: names[p], color: '#d9d1e8', check: true }] });
+  state.external.push({ calId, day: D(state.week * 7 + 2), from: 960, to: 1020, title: 'Importierter Termin' });
+  toast('Kalender verbunden', p, p === 'ICS' ? 'Abo-Link wird alle 15 Min. gelesen.' : 'Im echten System: Anmeldung beim Anbieter, dann Kalenderauswahl.');
+  renderAll();
+}
+
+/* =================== Team =================== */
+function renderTeam() {
+  document.getElementById('tm-table').innerHTML = state.users.map(u => `
+    <tr><td><b>${esc(u.name)}</b></td><td><span class="pill ${u.role === 'Admin' ? '' : 'grey'}">${u.role}</span></td>
+    <td>${state.connections.filter(c => c.userId === u.id).map(c => `<span class="pill grey">${c.provider}</span>`).join(' ') || '–'}</td>
+    <td>${state.types.filter(t => t.hosts.includes(u.id)).map(t => `<span class="dot" style="background:${t.color}" title="${esc(t.title)}"></span>`).join('')}</td></tr>`).join('');
+  document.getElementById('me').innerHTML = state.users.map(u => `<option value="${u.id}" ${u.id === state.me ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
+}
+function addUser() {
+  const name = document.getElementById('tm-name').value.trim(); if (!name) return;
+  const id = 'u' + nextId++;
+  state.users.push({ id, name, role: document.getElementById('tm-role').value });
+  state.schedules[id] = { 1: [[540, 1020]], 2: [[540, 1020]], 3: [[540, 1020]], 4: [[540, 1020]], 5: [[540, 1020]], 6: [], 0: [] };
+  state.writeTarget[id] = null;
+  document.getElementById('tm-name').value = '';
+  toast('Einladung', name + ' eingeladen', 'Erhält eine E-Mail mit Link zum Einrichten.'); renderAll();
+}
+
+function renderAll() { renderTabs(); renderTeam(); renderCalendar(); renderBookings(); renderTypes(); renderAvailability(); renderAccess(); renderSync(); }
+
+/* =================== Kundensicht =================== */
+let K = {};
+function kSet(url, html) { document.getElementById('k-url').textContent = url; document.getElementById('k-body').innerHTML = html; }
+function kStart() {
+  K = {};
+  const pub = state.types.filter(t => t.access === 'oeffentlich');
+  const demo = state.links.map(l => `<button class="btn ghost sm" onclick="kOpenLink('${l.token}')">Link für ${esc(l.label)} öffnen <span style="color:var(--muted)">(${l.used}/${l.max} benutzt)</span></button>`).join('');
+  kSet('termine.example.de/marvin', `
+    <h1>Termin bei Marvin</h1>
+    <p class="sub">Wähle eine Terminart.</p>
+    ${pub.map(t => `<div class="k-type" style="--c:${t.color}" onclick="kType('${t.id}', {via:'öffentlich'})"><b>${esc(t.title)}</b><br><small style="color:var(--muted)">${t.dur} Min. · ${esc(t.location)}</small></div>`).join('')}
+    <div style="margin-top:18px"><label class="f">Du hast einen persönlichen Code?</label>
+      <div class="row"><div><input type="text" id="k-code" placeholder="XXXX-XXXX" style="text-transform:uppercase;letter-spacing:.1em" onkeydown="if(event.key==='Enter')kCode()"></div><div style="flex:0"><button class="btn" onclick="kCode()">Weiter</button></div></div>
+      <div class="err" id="k-err"></div></div>
+    <div class="demo-links"><b>Mockup-Abkürzungen</b> (im echten Leben bekommt der Kunde den Link per WhatsApp/E-Mail)${demo}
+      <button class="btn ghost sm" onclick="kDirect()">Geschützte Terminart direkt aufrufen (ohne Link)</button>
+      <div style="margin-top:6px;color:var(--muted)">Demo-Code: <code>SCHU-7K2Q</code></div></div>`);
+}
+function kDirect() {
+  const t = state.types.find(x => x.access !== 'oeffentlich');
+  kSet('termine.example.de/marvin/' + (t ? t.slug : ''), `<div class="done-mark" style="background:var(--warn)">!</div><h1 style="text-align:center">Nicht gefunden</h1>
+    <p class="sub" style="text-align:center">Diese Seite gibt es nicht. Geschützte Terminarten haben keine öffentliche Adresse.</p>
+    <button class="btn ghost" style="width:100%" onclick="kStart()">Zurück</button>`);
+}
+function kOpenLink(token) {
+  const l = state.links.find(x => x.token === token); const err = linkValid(l);
+  if (err) return kSet('termine.example.de/b/' + token, `<div class="done-mark" style="background:var(--warn)">!</div><h1 style="text-align:center">Link nicht gültig</h1>
+    <p class="sub" style="text-align:center">${err} Bitte frag bei Marvin nach einem neuen Link.</p><button class="btn ghost" style="width:100%" onclick="kStart()">Zurück</button>`);
+  kType(l.typeId, { via: 'Link · ' + l.label, link: token });
+}
+function kCode() {
+  const code = document.getElementById('k-code').value.trim().toUpperCase();
+  const c = state.codes.find(x => x.code === code);
+  const e = document.getElementById('k-err');
+  if (!c) return e.textContent = 'Code nicht gefunden.';
+  if (!c.active) return e.textContent = 'Dieser Code ist gesperrt.';
+  const ts = c.types.map(typeOf).filter(Boolean);
+  if (ts.length === 1) return kType(ts[0].id, { via: 'Code · ' + c.name.split(' ')[0], code: c.code });
+  kSet('termine.example.de/code', `<button class="back" onclick="kStart()">‹ Zurück</button><p class="sub" style="margin:0">Hallo ${esc(c.name.split(' ')[0])}</p><h1>Was möchtest du buchen?</h1><p class="sub"></p>
+    ${ts.map(t => `<div class="k-type" style="--c:${t.color}" onclick="kType('${t.id}', {via:'Code · ${esc(c.name.split(' ')[0])}', code:'${c.code}'})"><b>${esc(t.title)}</b><br><small style="color:var(--muted)">${t.dur} Min. · ${esc(t.location)}</small></div>`).join('')}`);
+}
+function kType(typeId, ctx) {
+  K = { ...ctx, typeId, day: null, slot: null };
+  const t = typeOf(typeId);
+  const days = Array.from({ length: Math.min(t.horizon + 1, 21) }, (_, i) => iso(addDays(TODAY, i)));
+  K.days = days.map(d => ({ d, s: freeSlots(t, d) }));
+  const first = K.days.find(x => x.s.length); K.day = first ? first.d : days[0];
+  kPick();
+}
+function kPick() {
+  const t = typeOf(K.typeId), cur = K.days.find(x => x.d === K.day);
+  const url = K.link ? 'termine.example.de/b/' + K.link : K.code ? 'termine.example.de/code' : 'termine.example.de/marvin/' + t.slug;
+  kSet(url, `<button class="back" onclick="kStart()">‹ Zurück</button>
+    <h1>${esc(t.title)}</h1><p class="sub">${t.dur} Min. · ${esc(t.location)}${t.hosts.length > 1 ? ' · ' + (t.mode === 'gemeinsam' ? 'mit ' + t.hosts.map(h => esc(userOf(h).name)).join(' & ') : 'mit ' + t.hosts.map(h => esc(userOf(h).name)).join(' oder ')) : ''}</p>
+    <div class="days">${K.days.map(x => { const d = parseIso(x.d); return `<div class="day ${x.d === K.day ? 'on' : ''} ${x.s.length ? '' : 'empty'}" ${x.s.length ? `onclick="K.day='${x.d}';K.slot=null;kPick()"` : ''}><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${x.s.length ? x.s.length + ' frei' : '–'}</small></div>`; }).join('')}</div>
+    ${cur && cur.s.length ? `<div class="slots">${cur.s.map(s => `<button class="slot ${s.t === K.slot ? 'on' : ''}" onclick="K.slot=${s.t};kPick()">${hm(s.t)}</button>`).join('')}</div>` : '<p class="sub">An diesem Tag ist nichts frei.</p>'}
+    ${K.slot !== null ? `<div class="summary"><b>${fmtDay(K.day)}</b>, ${hm(K.slot)} – ${hm(K.slot + t.dur)} Uhr</div>
+      <label class="f">Name</label><input type="text" id="k-name" value="${K.code ? esc(state.codes.find(c => c.code === K.code).name) : ''}">
+      <div style="margin-top:8px"><label class="f">E-Mail (für Bestätigung &amp; Erinnerung)</label><input type="email" id="k-mail" value="${K.code ? esc(state.codes.find(c => c.code === K.code).email) : ''}"></div>
+      <label style="display:flex;gap:8px;font-size:12.5px;margin-top:10px;color:var(--muted)"><input type="checkbox" id="k-dsgvo"> Ich habe die <u>Datenschutzhinweise</u> gelesen.</label>
+      <button class="btn" style="width:100%;margin-top:12px" onclick="kBook()">Verbindlich buchen</button>` : ''}`);
+}
+function kBook() {
+  const t = typeOf(K.typeId);
+  const name = document.getElementById('k-name').value.trim(), email = document.getElementById('k-mail').value.trim();
+  if (!name || !email) return alert('Name und E-Mail angeben.');
+  if (!document.getElementById('k-dsgvo').checked) return alert('Bitte Datenschutzhinweise bestätigen.');
+  // Im echten System: serverseitig in einer Transaktion erneut prüfen
+  const s = freeSlots(t, K.day).find(x => x.t === K.slot);
+  if (!s) { alert('Dieser Termin wurde gerade vergeben.'); return kType(K.typeId, K); }
+  if (K.link) { const l = state.links.find(x => x.token === K.link); const err = linkValid(l); if (err) return alert(err); l.used++; }
+  const hostIds = assignHosts(t, s.free);
+  const b = { id: nextId++, typeId: t.id, hostIds, day: K.day, from: K.slot, to: K.slot + t.dur, name, email, via: K.via, status: 'bestätigt' };
+  state.bookings.push(b);
+  const wt = hostIds.map(h => state.writeTarget[h]).filter(Boolean).map(id => calOf(id)?.conn.provider);
+  toast('Push an ' + hostIds.map(h => userOf(h).name).join(' & '), 'Neue Buchung', `${name} · ${t.title} · ${fmtDay(b.day)} ${hm(b.from)}${wt.length ? ' · in ' + wt.join(', ') + ' eingetragen' : ''}`);
+  kSet(document.getElementById('k-url').textContent, `<div class="done-mark">✓</div><h1 style="text-align:center">Gebucht</h1>
+    <p class="sub" style="text-align:center">${esc(t.title)} am ${fmtDay(b.day)} um ${hm(b.from)} Uhr${t.hosts.length > 1 ? ' mit ' + hostIds.map(h => esc(userOf(h).name)).join(' & ') : ''}.<br>Bestätigung geht an ${esc(email)}.</p>
+    <div class="summary"><b>Erinnerungen</b><br>E-Mail 24 Stunden vorher<br>Push 1 Stunde vorher (wenn erlaubt)</div>
+    <button class="btn ghost" style="width:100%" onclick="toast('Kunde','Kalenderdatei','termin.ics wird heruntergeladen')">In meinen Kalender (.ics)</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" onclick="kManage(${b.id})">Termin verschieben oder absagen</button>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="kStart()">Fertig</button>`);
+}
+function kManage(id) {
+  const b = state.bookings.find(x => x.id === id), t = typeOf(b.typeId);
+  kSet('termine.example.de/termin/' + id + '-' + rnd(6, 'abcdefghjkmnpqrstuvwxyz23456789'), `<h1>Dein Termin</h1>
+    <div class="summary"><b>${esc(t.title)}</b><br>${fmtDay(b.day)}, ${hm(b.from)} – ${hm(b.to)} Uhr<br>${esc(t.location)}</div>
+    ${b.status === 'bestätigt' ? `<button class="btn ghost" style="width:100%" onclick="kReschedule(${id})">Verschieben</button>
+    <button class="btn danger" style="width:100%;margin-top:8px" onclick="kCancel(${id})">Absagen</button>
+    <p class="sub" style="margin-top:12px;font-size:12.5px">Diesen Link bekommst du mit der Bestätigung. Er gilt nur für diesen einen Termin.</p>` : '<p class="sub">Dieser Termin ist abgesagt.</p>'}
+    <button class="btn ghost" style="width:100%;margin-top:8px" onclick="kStart()">Zur Startseite</button>`);
+}
+function kCancel(id) {
+  const b = state.bookings.find(x => x.id === id); b.status = 'abgesagt';
+  toast('Push an ' + b.hostIds.map(h => userOf(h).name).join(' & '), 'Termin abgesagt', `${b.name} · ${fmtDay(b.day)} ${hm(b.from)}`);
+  kManage(id);
+}
+function kReschedule(id) {
+  const b = state.bookings.find(x => x.id === id); b.status = 'abgesagt';
+  toast('Push an ' + b.hostIds.map(h => userOf(h).name).join(' & '), 'Termin wird verschoben', `${b.name} wählt eine neue Zeit.`);
+  kType(b.typeId, { via: b.via + ' (verschoben)' });
+}
+
+/* =================== Toasts =================== */
+function toast(who, title, text) {
+  const el = document.createElement('div'); el.className = 'toast';
+  el.innerHTML = `<div class="t-head"><span>Termin-App · ${esc(who)}</span><span>jetzt</span></div><b>${esc(title)}</b>${esc(text)}`;
+  document.getElementById('toasts').prepend(el); setTimeout(() => el.remove(), 6000);
+}
+
+renderAll();
+</script>
+</body>
+</html>
