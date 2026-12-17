@@ -1,0 +1,21 @@
+import { notFound } from 'next/navigation';
+import { availableSlots, getEventTypeBySlug } from '@/lib/booking';
+import BookingWidget from '../../b/booking-widget';
+import EventHeader from '../../b/event-header';
+
+export default async function PublicBookingPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const t = await getEventTypeBySlug(slug);
+  // Terminarten, die nur per Link buchbar sind, haben keine öffentliche Adresse
+  if (!t || t.access !== 'public') notFound();
+  const days = await availableSlots(t);
+  return (
+    <main className="public">
+      <div className="card">
+        <EventHeader t={t} />
+        <BookingWidget days={days} slug={slug} duration={t.duration} privacyUrl={process.env.PRIVACY_URL} />
+      </div>
+      <p className="foot">Zeiten in {t.host_timezone.replace('_', ' ')}</p>
+    </main>
+  );
+}

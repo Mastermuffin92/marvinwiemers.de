@@ -1,0 +1,60 @@
+'use client';
+import { useActionState } from 'react';
+import type { EventType } from '@/lib/booking';
+import { saveEventTypeAction } from '../../actions';
+import { FormStatus } from '../../form-status';
+import ActionForm from '../../../action-form';
+
+const DEFAULTS = {
+  title: '', duration: 60, step: 30, buffer_before: 0, buffer_after: 15, min_notice_h: 12, max_days: 14,
+  location: 'Persönlich', description: '', color: '#1f5f55', access: 'link',
+};
+
+function Num({ name, label, value, step = 5, min = 0, max }: { name: string; label: string; value: number; step?: number; min?: number; max: number }) {
+  return (
+    <div className="field">
+      <label className="f" htmlFor={name}>{label}</label>
+      <input id={name} name={name} type="number" defaultValue={value} step={step} min={min} max={max} required />
+    </div>
+  );
+}
+
+export default function EventTypeForm({ type }: { type: EventType | null }) {
+  const [state, action, pending] = useActionState(saveEventTypeAction, null);
+  const v = type ?? DEFAULTS;
+  return (
+    <ActionForm action={action}>
+      <FormStatus state={state} />
+      {type && <input type="hidden" name="id" value={type.id} />}
+      <div className="field"><label className="f" htmlFor="title">Titel</label>
+        <input id="title" name="title" type="text" defaultValue={v.title} required maxLength={100} placeholder="z. B. Verifikationstermin" /></div>
+      <div className="row">
+        <Num name="duration" label="Dauer (Minuten)" value={v.duration} step={5} min={5} max={720} />
+        <Num name="step" label="Startzeiten alle … Minuten" value={v.step} step={5} min={5} max={240} />
+      </div>
+      <div className="row">
+        <Num name="buffer_before" label="Puffer davor (Minuten)" value={v.buffer_before} max={480} />
+        <Num name="buffer_after" label="Puffer danach (Minuten)" value={v.buffer_after} max={480} />
+      </div>
+      <div className="row">
+        <Num name="min_notice_h" label="Mindestvorlauf (Stunden)" value={v.min_notice_h} step={1} max={720} />
+        <Num name="max_days" label="Höchstens … Tage im Voraus" value={v.max_days} step={1} min={1} max={365} />
+      </div>
+      <p className="small muted" style={{ margin: '-4px 0 12px' }}>Mindestvorlauf: so kurzfristig darf frühestens gebucht werden, z. B. 12 = nicht für die nächsten 12 Stunden.</p>
+      <div className="row">
+        <div className="field"><label className="f" htmlFor="location">Ort</label>
+          <input id="location" name="location" type="text" defaultValue={v.location} maxLength={200} placeholder="z. B. Musterstraße 1, Berlin" /></div>
+        <div className="field" style={{ flex: '0 0 90px', minWidth: 90 }}><label className="f" htmlFor="color">Farbe</label>
+          <input id="color" name="color" type="color" defaultValue={v.color} style={{ width: '100%', height: 38, border: '1px solid var(--line)', borderRadius: 8, background: '#fff' }} /></div>
+      </div>
+      <div className="field"><label className="f" htmlFor="description">Hinweis für Kunden (optional)</label>
+        <textarea id="description" name="description" rows={3} defaultValue={v.description} maxLength={2000} placeholder="Wird auf der Buchungsseite angezeigt, z. B. was mitzubringen ist." /></div>
+      <div className="field"><label className="f" htmlFor="access">Wer darf buchen?</label>
+        <select id="access" name="access" defaultValue={v.access}>
+          <option value="link">Nur mit privatem Link</option>
+          <option value="public">Jeder mit der öffentlichen Adresse</option>
+        </select></div>
+      <button className="btn" disabled={pending}>{pending ? 'Speichere …' : type ? 'Speichern' : 'Terminart anlegen'}</button>
+    </ActionForm>
+  );
+}

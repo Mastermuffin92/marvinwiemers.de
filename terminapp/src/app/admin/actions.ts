@@ -1,0 +1,153 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { requireUser } from '@/lib/auth';
+import { cancelBooking } from '@/lib/booking';
+import { one, query, transaction } from '@/lib/db';
+import { isValidTimeZone, parseRanges } from '@/lib/time';
+import { randomToken } from '@/lib/tokens';
+
+type FormState = { error?: string; ok?: string } | null;
+
+function int(form: FormData, name: string, label: string, min: number, max: number): number {
+  const raw = String(form.get(name) ?? '').trim();
+  const n = Number(raw);
+  if (raw === '' || !Number.isInteger(n) || n < min || n > max) throw new Error(`${label}: bitte eine ganze Zahl zwischen ${min} und ${max}.`);
+  return n;
+}
+function text(form: FormData, name: string, label: string, max: number, required = false): string {
+  const s = String(form.get(name) ?? '').trim();
+  if (required && !s) throw new Error(`${label} fehlt.`);
+  if (s.length > max) throw new Error(`${label} ist zu lang (max. ${max} Zeichen).`);
+  return s;
+}
+const message = (e: unknown) => (e instanceof Error ? e.message : 'Unbekannter Fehler');
+
+function slugify(s: string) {
+  return s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'termin';
+}
+
+/* ---------- Buchungen ---------- */
+export async function cancelBookingAction(form: FormData) {
+  const user = await requireUser();
+  await cancelBooking(user.id, Number(form.get('id')));
+  revalidatePath('/admin');
+}
+
+/* ---------- Terminarten ---------- */
+function readEventType(form: FormData) {
+  const access = String(form.get('access'));
+  if (access !== 'public' && access !== 'link') throw new Error('Ungültiger Zugang.');
+  const color = String(form.get('color') ?? '#1f5f55');
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Ungültige Farbe.');
+  return {
+    title: text(form, 'title', 'Titel', 100, true),
+    duration: int(form, 'duration', 'Dauer', 5, 720),
+    step: int(form, 'step', 'Raster', 5, 240),
+    buffer_before: int(form, 'buffer_before', 'Puffer davor', 0, 480),
+    buffer_after: int(form, 'buffer_after', 'Puffer danach', 0, 480),
+    min_notice_h: int(form, 'min_notice_h', 'Mindestvorlauf', 0, 720),
+    max_days: int(form, 'max_days', 'Maximal im Voraus', 1, 365),
+    location: text(form, 'location', 'Ort', 200),
+    description: text(form, 'description', 'Beschreibung', 2000),
+    color, access,
+  };
+}
+
+export async function saveEventTypeAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const id = Number(form.get('id') || 0);
+  let target: number;
+  try {
+    const v = readEventType(form);
+    if (id) {
+      const res = await query(
+        `UPDATE event_types SET title=$1, duration=$2, step=$3, buffer_before=$4, buffer_after=$5, min_notice_h=$6,
+         max_days=$7, location=$8, description=$9, color=$10, access=$11 WHERE id=$12 AND host_id=$13 RETURNING id`,
+        [v.title, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, id, user.id]);
+      if (!res.length) throw new Error('Terminart nicht gefunden.');
+      target = id;
+    } else {
+      let slug = slugify(v.title);
+      if (await one('SELECT 1 FROM event_types WHERE slug = $1', [slug])) slug += '-' + randomToken(4);
+      const row = await one<{ id: number }>(
+        `INSERT INTO event_types (title, slug, duration, step, buffer_before, buffer_after, min_notice_h, max_days, location, description, color, access, host_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+        [v.title, slug, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, user.id]);
+      target = row!.id;
+    }
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath('/admin/arten');
+  if (!id) redirect(`/admin/arten/${target}?neu=1`);
+  return { ok: 'Gespeichert.' };
+}
+
+export async function archiveEventTypeAction(form: FormData) {
+  const user = await requireUser();
+  await query('UPDATE event_types SET archived = true WHERE id = $1 AND host_id = $2', [Number(form.get('id')), user.id]);
+  revalidatePath('/admin/arten');
+  redirect('/admin/arten');
+}
+
+/* ---------- Verfügbarkeit ---------- */
+export async function saveScheduleAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    const tz = String(form.get('timezone') ?? '');
+    if (!isValidTimeZone(tz)) throw new Error('Unbekannte Zeitzone.');
+    const rows: [number, number, number][] = [];
+    for (let wd = 0; wd <= 6; wd++) {
+      try {
+        for (const [a, b] of parseRanges(String(form.get('wd' + wd) ?? ''))) rows.push([wd, a, b]);
+      } catch (e) {
+        const names = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+        throw new Error(`${names[wd]}: ${message(e)}`);
+      }
+    }
+    await transaction(async c => {
+      await c.query('UPDATE users SET timezone = $1 WHERE id = $2', [tz, user.id]);
+      await c.query('DELETE FROM schedules WHERE user_id = $1', [user.id]);
+      for (const [wd, a, b] of rows) {
+        await c.query('INSERT INTO schedules (user_id, weekday, start_min, end_min) VALUES ($1,$2,$3,$4)', [user.id, wd, a, b]);
+      }
+    });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath('/admin/verfuegbarkeit');
+  return { ok: 'Gespeichert. Die freien Zeiten sind sofort aktualisiert.' };
+}
+
+/* ---------- Private Links ---------- */
+export async function createLinkAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  let token: string;
+  try {
+    const typeId = Number(form.get('event_type_id'));
+    const t = await one('SELECT 1 FROM event_types WHERE id = $1 AND host_id = $2 AND NOT archived', [typeId, user.id]);
+    if (!t) throw new Error('Bitte eine Terminart wählen.');
+    const label = text(form, 'label', 'Für wen', 80, true);
+    const uses = int(form, 'max_uses', 'Nutzungen', 1, 100);
+    const days = int(form, 'days', 'Gültigkeit', 1, 365);
+    token = randomToken(12);
+    await query(
+      `INSERT INTO private_links (token, event_type_id, label, max_uses, expires_at)
+       VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))`, [token, typeId, label, uses, days]);
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath('/admin/links');
+  redirect(`/admin/links?neu=${token}`);
+}
+
+export async function revokeLinkAction(form: FormData) {
+  const user = await requireUser();
+  await query(
+    `UPDATE private_links l SET revoked_at = now() FROM event_types e
+     WHERE l.id = $1 AND e.id = l.event_type_id AND e.host_id = $2 AND l.revoked_at IS NULL`,
+    [Number(form.get('id')), user.id]);
+  revalidatePath('/admin/links');
+}
