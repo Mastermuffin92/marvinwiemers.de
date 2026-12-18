@@ -3,14 +3,17 @@
 //    wie der Kalender sie abruft (Apple: einstellbar, Google: oft nur alle paar Stunden).
 // 2. CalDAV (iCloud, Nextcloud …): sofort eintragen und bei Absage wieder löschen.
 //    Der Hintergrund gleicht ab: Was bestätigt ist, wird eingetragen; was abgesagt ist, gelöscht.
-import { one, query } from './db';
+import { one, query, transaction } from './db';
 import { CalendarError, type CaldavSecret } from './calendars';
-import { baseUrl } from './emails';
+import { baseUrl, enqueueMail } from './emails';
+import { enqueuePush } from './push';
 import { buildFeed, buildIcs, type IcsEvent } from './ics';
 import { randomToken } from './tokens';
 import { decrypt } from './secret';
 
 const RETRY_MIN = 5;
+/** So lange darf das Eintragen am Stück scheitern, bevor der Gastgeber gewarnt wird */
+export const WRITE_WARN_MIN = 60;
 const BATCH = 50;
 
 interface HostRow {
@@ -151,16 +154,39 @@ export async function processCalWrites(now = new Date(), w: DavWriter = davWrite
           done++;
         }
       }
-      await query('UPDATE cal_sources SET write_error = NULL, write_retry_at = NULL, write_locked_at = NULL WHERE id = $1', [src.id]);
+      await query(
+        `UPDATE cal_sources SET write_error = NULL, write_retry_at = NULL, write_locked_at = NULL, write_failing_since = NULL, write_notified_at = NULL
+         WHERE id = $1`, [src.id]);
     } catch (e) {
       const msg = e instanceof CalendarError ? e.message : `Unerwarteter Fehler: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}`;
       if (!(e instanceof CalendarError)) console.error(`[kalender] Schreiben in Quelle ${src.id}:`, e);
       await query(
-        `UPDATE cal_sources SET write_error = $2, write_retry_at = $3::timestamptz + make_interval(mins => $4), write_locked_at = NULL WHERE id = $1`,
+        `UPDATE cal_sources SET write_error = $2, write_retry_at = $3::timestamptz + make_interval(mins => $4), write_locked_at = NULL,
+           write_failing_since = COALESCE(write_failing_since, $3) WHERE id = $1`,
         [src.id, msg, now, RETRY_MIN]);
+      await warnWriteFailing(src.id, now);
     }
   }
   return done;
+}
+
+/** Einmalige E-Mail und Push, wenn das Eintragen seit über einer Stunde scheitert. */
+async function warnWriteFailing(id: number, now: Date) {
+  await transaction(async c => {
+    const s = (await c.query(
+      `UPDATE cal_sources s SET write_notified_at = $2 FROM users u
+       WHERE s.id = $1 AND u.id = s.user_id AND u.active AND s.write_notified_at IS NULL
+         AND s.write_failing_since <= $2::timestamptz - make_interval(mins => $3)
+       RETURNING s.name, s.write_error, s.write_bookings, u.id AS user_id, u.email, u.name AS user_name`, [id, now, WRITE_WARN_MIN])).rows[0];
+    if (!s) return;
+    const what = s.write_bookings ? 'Neue Buchungen und Absagen landen gerade NICHT in diesem Kalender' : 'Alte Einträge konnten aus diesem Kalender nicht entfernt werden';
+    await enqueuePush(c, { userId: s.user_id }, { title: 'Kalender-Eintrag gestört', body: `„${s.name}“: ${what.toLowerCase()}.`, url: `${baseUrl()}/admin/kalender` });
+    await enqueueMail(c, {
+      kind: 'write_error', to: s.email,
+      subject: `Buchungen werden nicht mehr in „${s.name}“ eingetragen`,
+      text: `Hallo ${s.user_name},\n\nseit über ${WRITE_WARN_MIN} Minuten klappt das Eintragen in deinen Kalender „${s.name}“ nicht.\nFehler: ${s.write_error}\n\n${what}. In der Termin-App selbst ist alles aktuell, und es wird alle ${RETRY_MIN} Minuten neu versucht.\n\nBitte prüfe die Verbindung (bei iCloud z. B. ein neues app-spezifisches Passwort):\n${baseUrl()}/admin/kalender\n\nDiese E-Mail wurde automatisch verschickt.`,
+    }, null);
+  });
 }
 
 /** Vor dem Entfernen eines Kalenders: eingetragene Buchungen dort löschen (so gut es geht). */

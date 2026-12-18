@@ -42,8 +42,8 @@ describe.skipIf(!enabled)('Stufe 6 (Datenbank)', async () => {
   });
   beforeEach(async () => {
     store.clear(); fail = null;
-    for (const t of ['cal_events', 'emails', 'pushes', 'bookings']) await query(`DELETE FROM ${t}`);
-    await query('UPDATE cal_sources SET write_bookings = false, write_error = NULL, write_retry_at = NULL, write_locked_at = NULL');
+    for (const t of ['cal_events', 'emails', 'pushes', 'push_subs', 'bookings']) await query(`DELETE FROM ${t}`);
+    await query('UPDATE cal_sources SET write_bookings = false, write_error = NULL, write_retry_at = NULL, write_locked_at = NULL, write_failing_since = NULL, write_notified_at = NULL');
     await query('UPDATE users SET cal_details = true');
   });
   afterAll(async () => { await pool.end(); });
@@ -89,6 +89,36 @@ describe.skipIf(!enabled)('Stufe 6 (Datenbank)', async () => {
     expect(await processCalWrites(new Date(now.getTime() + 60_000), fake)).toBe(0);
     expect(await processCalWrites(new Date(now.getTime() + 6 * 60_000), fake)).toBe(1);
     expect((await one<{ write_error: string | null }>('SELECT write_error FROM cal_sources WHERE id = $1', [src]))!.write_error).toBeNull();
+  });
+
+  it('Warnung erst nach einer Stunde Störung, nur einmal, und wieder nach erneuter Störung', async () => {
+    await query('UPDATE cal_sources SET write_bookings = true WHERE id = $1', [src]);
+    await book({ eventTypeId: typeId, input: input(at(600)), now });
+    await query('DELETE FROM emails'); await query('DELETE FROM pushes');
+    await query(`INSERT INTO push_subs (user_id, endpoint, p256dh, auth) VALUES ($1, 'https://push.example/1', 'p', 'a')`, [host]);
+    const min = (m: number) => new Date(now.getTime() + m * 60_000);
+    const warnings = async () => (await query<{ to_addr: string }>(`SELECT to_addr FROM emails WHERE kind = 'write_error'`)).length;
+    fail = 401;
+    for (let m = 0; m <= 55; m += 5) await processCalWrites(min(m), fake);
+    expect(await warnings()).toBe(0);
+    await processCalWrites(min(60), fake);
+    expect(await warnings()).toBe(1);
+    for (let m = 65; m <= 180; m += 5) await processCalWrites(min(m), fake);
+    expect(await warnings()).toBe(1);
+    fail = null;
+    await processCalWrites(min(185), fake);
+    expect((await one<{ f: Date | null }>('SELECT write_failing_since AS f FROM cal_sources WHERE id = $1', [src]))!.f).toBeNull();
+    // neue Störung: wieder erst nach einer Stunde
+    await book({ eventTypeId: typeId, input: input(at(660)), now });
+    fail = 503;
+    for (let m = 190; m <= 245; m += 5) await processCalWrites(min(m), fake);
+    expect(await warnings()).toBe(1);
+    await processCalWrites(min(250), fake);
+    expect(await warnings()).toBe(2);
+    const mail = (await one<{ subject: string; body_text: string }>(`SELECT subject, body_text FROM emails WHERE kind = 'write_error' ORDER BY id DESC LIMIT 1`))!;
+    expect(mail.subject).toContain('Privat');
+    expect(mail.body_text).toContain('503');
+    expect((await query<{ title: string }>(`SELECT title FROM pushes WHERE title LIKE 'Kalender%'`)).map(p => p.title)).toEqual(['Kalender-Eintrag gestört', 'Kalender-Eintrag gestört']);
   });
 
   it('Ausschalten entfernt Einträge; ohne Kundendaten nur Terminart', async () => {

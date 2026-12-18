@@ -55,7 +55,8 @@ Unter **Kalender → Deine Buchungen in deinem Kalender**:
 - **Direkt eintragen:** Bei einem verbundenen iCloud-/CalDAV-Kalender „Buchungen eintragen“ einschalten.
   Der Hintergrund trägt neue Buchungen innerhalb einer Minute ein und löscht abgesagte wieder.
   Nur ein Kalender pro Person; Ausschalten entfernt die Einträge. Beim Lesen dieses Kalenders werden
-  die eigenen Einträge übersprungen (sie blockieren ja schon als Buchung).
+  die eigenen Einträge übersprungen (sie blockieren ja schon als Buchung). Scheitert das Eintragen
+  über eine Stunde am Stück (z. B. Passwort abgelaufen), kommt einmal eine E-Mail und eine Push-Nachricht.
 - **Abo-Adresse:** geheime Adresse `/feed/<token>.ics`, in jedem Kalender abonnierbar. Nur so aktuell,
   wie der Kalender sie abruft (Google: teils mehrere Stunden). „Neue Adresse“ macht die alte ungültig.
 

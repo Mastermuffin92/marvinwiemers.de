@@ -294,3 +294,6 @@ CREATE TABLE IF NOT EXISTS cal_events (
   written_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (source_id, booking_id)
 );
+-- Warnung, wenn das Eintragen länger scheitert (einmal pro Störung)
+ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_failing_since timestamptz;
+ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_notified_at timestamptz;
