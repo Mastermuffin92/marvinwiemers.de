@@ -17,6 +17,7 @@ export type MailKind =
 
 export interface MailBooking {
   id: number; host_id: number; ref: string; start_at: Date; end_at: Date; name: string; email: string; note: string; via: string;
+  answers?: { q: string; a: string }[];
   cancel_reason: string; cancelled_by: string | null; ical_uid: string | null; ical_seq: number;
   event_title: string; location: string; host_name: string; host_email: string; host_timezone: string;
   notify_host: boolean; cancel_cutoff_h: number; allow_customer_cancel: boolean; allow_customer_reschedule: boolean;
@@ -26,7 +27,7 @@ export interface MailBooking {
 
 export async function loadMailBooking(db: Db, id: number): Promise<MailBooking> {
   const r = await db.query(
-    `SELECT b.id, b.host_id, b.ref, b.start_at, b.end_at, b.name, b.email, b.note, b.via, b.cancel_reason, b.cancelled_by, b.ical_uid, b.ical_seq,
+    `SELECT b.id, b.host_id, b.ref, b.start_at, b.end_at, b.name, b.email, b.note, b.answers, b.via, b.cancel_reason, b.cancelled_by, b.ical_uid, b.ical_seq,
             e.title AS event_title, e.location, u.email AS host_email, u.timezone AS host_timezone,
             (SELECT string_agg(h.name, ' & ' ORDER BY h.name) FROM booking_hosts bh JOIN users h ON h.id = bh.user_id WHERE bh.booking_id = b.id) AS host_name,
             (SELECT COALESCE(json_agg(json_build_object('id', h.id, 'email', h.email, 'notify_host', h.notify_host) ORDER BY h.id), '[]')
@@ -59,6 +60,7 @@ function customerDetails(b: MailBooking) {
     `Termin:  ${b.event_title}`,
     `Wann:    ${when(b)}`,
     `Über:    ${b.via}`,
+    ...(b.answers ?? []).map(x => `${x.q}: ${x.a}`),
     ...(b.note ? [`Nachricht: ${b.note}`] : []),
   ].join('\n');
 }

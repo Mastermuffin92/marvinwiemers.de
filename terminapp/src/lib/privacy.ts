@@ -19,7 +19,7 @@ ${ADDRESS_PLACEHOLDER}
 E-Mail: ${mail}
 
 ## Welche Daten wir verarbeiten
-Wenn du einen Termin buchst: deinen Namen, deine E-Mail-Adresse, den gewählten Termin und – falls du etwas eingibst – deine Nachricht und Antworten auf Zusatzfragen. Dazu, über welchen Link oder Code gebucht wurde.
+Wenn du einen Termin buchst: deinen Namen, deine E-Mail-Adresse, den gewählten Termin und – falls du etwas eingibst – deine Nachricht und Antworten auf Zusatzfragen. Dazu, über welchen Link oder Code gebucht wurde. Zur Vorbereitung können wir uns interne Notizen zu dir machen; sie werden mit deinen Buchungsdaten gelöscht.
 
 ## Wozu
 Ausschließlich, um den Termin zu vereinbaren und durchzuführen: Bestätigung, Erinnerung sowie Nachrichten bei Absage oder Verschiebung per E-Mail. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertrag bzw. vorvertragliche Maßnahme).

@@ -1,4 +1,5 @@
 'use server';
+import { parseQuestions } from '@/lib/questions';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
@@ -100,7 +101,17 @@ function readEventType(form: FormData) {
     description: text(form, 'description', 'Beschreibung', 2000),
     color, access,
     host_mode: readHostMode(form),
+    questions: JSON.stringify(parseQuestions(String(form.get('questions') ?? '[]'))),
+    daily_limit: readDailyLimit(form),
   };
+}
+
+function readDailyLimit(form: FormData): number | null {
+  const raw = String(form.get('daily_limit') ?? '').trim();
+  if (!raw || raw === '0') return null;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('Tageslimit: 1 bis 100, leer = unbegrenzt.');
+  return n;
 }
 
 function readHostMode(form: FormData): 'single' | 'round_robin' | 'collective' {
@@ -131,8 +142,9 @@ export async function saveEventTypeAction(_prev: FormState, form: FormData): Pro
     if (id) {
       const res = await query(
         `UPDATE event_types SET title=$1, duration=$2, step=$3, buffer_before=$4, buffer_after=$5, min_notice_h=$6,
-         max_days=$7, location=$8, description=$9, color=$10, access=$11, host_mode=$14 WHERE id=$12 AND can_manage_type(id, $13) RETURNING id`,
-        [v.title, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, id, user.id, v.host_mode]);
+         max_days=$7, location=$8, description=$9, color=$10, access=$11, host_mode=$14, questions=$15, daily_limit=$16
+         WHERE id=$12 AND can_manage_type(id, $13) RETURNING id`,
+        [v.title, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, id, user.id, v.host_mode, v.questions, v.daily_limit]);
       if (!res.length) throw new Error('Terminart nicht gefunden.');
       target = id;
       await saveHosts(id, v.host_mode, form);
@@ -140,9 +152,9 @@ export async function saveEventTypeAction(_prev: FormState, form: FormData): Pro
       let slug = slugify(v.title);
       if (await one('SELECT 1 FROM event_types WHERE slug = $1', [slug])) slug += '-' + randomToken(4);
       const row = await one<{ id: number }>(
-        `INSERT INTO event_types (title, slug, duration, step, buffer_before, buffer_after, min_notice_h, max_days, location, description, color, access, host_id, host_mode)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-        [v.title, slug, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, user.id, v.host_mode]);
+        `INSERT INTO event_types (title, slug, duration, step, buffer_before, buffer_after, min_notice_h, max_days, location, description, color, access, host_id, host_mode, questions, daily_limit)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
+        [v.title, slug, v.duration, v.step, v.buffer_before, v.buffer_after, v.min_notice_h, v.max_days, v.location, v.description, v.color, v.access, user.id, v.host_mode, v.questions, v.daily_limit]);
       target = row!.id;
       await saveHosts(target, v.host_mode, form);
     }

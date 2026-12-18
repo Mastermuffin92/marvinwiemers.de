@@ -307,3 +307,17 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value      text NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Zusatzfragen pro Terminart, Antworten pro Buchung (mit Fragetext gespeichert)
+ALTER TABLE event_types ADD COLUMN IF NOT EXISTS questions jsonb NOT NULL DEFAULT '[]';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS answers jsonb NOT NULL DEFAULT '[]';
+-- Höchstens so viele Buchungen dieser Terminart pro Tag (NULL = unbegrenzt)
+ALTER TABLE event_types ADD COLUMN IF NOT EXISTS daily_limit int CHECK (daily_limit BETWEEN 1 AND 100);
+-- Interne Notizen zu Kunden, über die E-Mail-Adresse (klein geschrieben) zugeordnet
+CREATE TABLE IF NOT EXISTS customer_notes (
+  email      text PRIMARY KEY,
+  note       text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by int REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS bookings_email_idx ON bookings (lower(email));

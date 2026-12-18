@@ -143,6 +143,14 @@ blockiert (lieber ein Slot zu wenig als eine Doppelbuchung).
 - Die Begrenzung von Login-Versuchen gilt pro Server-Prozess. Für einen einzelnen Server reicht das.
 - Private Links stehen im Klartext in der Datenbank, damit du sie jederzeit erneut kopieren kannst. Sie erlauben nur das Buchen, keinen Zugriff auf Daten.
 
+## Zusatzfragen, Tageslimit, Kundennotizen
+
+- **Zusatzfragen** pro Terminart (kurzer/langer Text, Auswahl, Häkchen; optional oder Pflicht). Antworten werden mit
+  dem Fragetext gespeichert, stehen in der Buchungsliste und in der E-Mail an den Gastgeber und bleiben beim Verschieben erhalten.
+- **Höchstens pro Tag**: Ist die Zahl der Buchungen einer Terminart an einem Tag erreicht, verschwindet der Tag für Kunden.
+- **Kundenseite** (Klick auf den Namen in der Buchungsliste): alle Termine dieser E-Mail-Adresse und eine interne Notiz,
+  die das ganze Team sieht. Notizen werden gelöscht, sobald keine Buchung des Kunden mehr gespeichert ist.
+
 ## Datensicherung
 
 Einmal täglich legt die App mit `pg_dump` eine Sicherung in `BACKUP_DIR` ab (Standard `./backups`), die letzten

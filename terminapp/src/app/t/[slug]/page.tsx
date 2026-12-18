@@ -15,7 +15,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
     <main className="public">
       <div className="card">
         <EventHeader t={t} />
-        <BookingWidget days={days} slug={slug} duration={t.duration} privacyUrl={privacyUrl()} />
+        <BookingWidget days={days} slug={slug} duration={t.duration} questions={t.questions} privacyUrl={privacyUrl()} />
       </div>
       <p className="foot">Alle Uhrzeiten in {tzLabel(t.host_timezone)}</p>
     </main>

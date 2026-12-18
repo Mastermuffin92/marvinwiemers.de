@@ -3,7 +3,11 @@ import { requireUser } from '@/lib/auth';
 import { listBookings } from '@/lib/booking';
 import { query } from '@/lib/db';
 import { formatDay, hm, utcToZoned } from '@/lib/time';
+import { notesFor, normEmail } from '@/lib/customers';
 import { cancelBookingAction } from './actions';
+import Answers from './answers';
+
+const short = (t: string) => (t.length > 80 ? t.slice(0, 80).trimEnd() + ' …' : t);
 
 const FILTERS = { upcoming: 'Kommende', past: 'Vergangene', cancelled: 'Abgesagte' } as const;
 type Filter = keyof typeof FILTERS;
@@ -14,6 +18,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const f: Filter = sp.f && sp.f in FILTERS ? (sp.f as Filter) : 'upcoming';
   const all = user.role === 'admin' && sp.alle === '1';
   const rows = await listBookings(user.id, f, all);
+  const notes = await notesFor(rows.map(b => b.email));
   const team = (await query<{ n: number }>('SELECT count(*)::int AS n FROM users WHERE active'))[0].n > 1;
   const href = (k: Filter, a = all) => { const q = [k !== 'upcoming' && `f=${k}`, a && 'alle=1'].filter(Boolean).join('&'); return q ? `/admin?${q}` : '/admin'; };
   const at = (d: Date) => { const z = utcToZoned(new Date(d), user.timezone); return { day: formatDay(z.day), time: hm(z.minutes) }; };
@@ -41,8 +46,11 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     <td><b>{s.day}</b> {s.time}–{e.time}</td>
                     <td><span className="dot" style={{ background: b.event_color }} />{b.event_title}</td>
                     {team && <td className="small">{b.host_name}</td>}
-                    <td>{b.name}<br /><a className="small" href={`mailto:${b.email}`}>{b.email}</a>
-                      {b.note && <div className="small muted" style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>„{b.note}“</div>}</td>
+                    <td><Link href={`/admin/kunde?e=${encodeURIComponent(b.email)}`}><b>{b.name}</b></Link><br />
+                      <a className="small" href={`mailto:${b.email}`}>{b.email}</a>
+                      {notes.has(normEmail(b.email)) && <div className="small note-line" title={notes.get(normEmail(b.email))}>
+                        <span className="pill grey">Notiz</span> {short(notes.get(normEmail(b.email))!)}</div>}
+                      <Answers b={b} inline /></td>
                     <td><span className="pill grey">{b.via}</span></td>
                     <td style={{ textAlign: 'right' }}>
                       {b.status === 'confirmed' && f === 'upcoming' && (

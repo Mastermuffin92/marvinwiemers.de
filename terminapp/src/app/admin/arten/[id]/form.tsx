@@ -4,10 +4,12 @@ import type { EventType } from '@/lib/booking';
 import { saveEventTypeAction } from '../../actions';
 import { FormStatus } from '../../form-status';
 import ActionForm from '../../../action-form';
+import QuestionsEditor from './questions-editor';
 
 const DEFAULTS = {
   title: '', duration: 60, step: 30, buffer_before: 0, buffer_after: 15, min_notice_h: 12, max_days: 14,
   location: 'Persönlich', description: '', color: '#1f5f55', access: 'link', host_mode: 'single',
+  questions: [], daily_limit: null as number | null,
 };
 
 function Num({ name, label, unit, hint, value, step = 5, min = 0, max }: {
@@ -65,6 +67,18 @@ export default function EventTypeForm({ type, team, hostIds, me }: {
           <Num name="max_days" label="Spätestens buchbar in" unit="Tagen" value={v.max_days} step={1} min={1} max={365}
             hint="so weit im Voraus sind Tage sichtbar" />
         </div>
+        <div className="field"><label className="f" htmlFor="daily_limit">Höchstens pro Tag</label>
+          <div className="unit-input">
+            <input id="daily_limit" name="daily_limit" type="number" min={1} max={100} step={1} defaultValue={v.daily_limit ?? ''}
+              placeholder="unbegrenzt" aria-describedby="daily_limit-hint" />
+            <span aria-hidden>Termine</span>
+          </div>
+          <p className="hint" id="daily_limit-hint">Ist die Zahl erreicht, verschwindet der Tag für Kunden. Leer = unbegrenzt.</p></div>
+      </fieldset>
+
+      <fieldset className="group">
+        <legend>Zusatzfragen beim Buchen</legend>
+        <QuestionsEditor initial={type?.questions ?? []} />
       </fieldset>
 
       <fieldset className="group">

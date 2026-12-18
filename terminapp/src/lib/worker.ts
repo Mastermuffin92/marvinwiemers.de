@@ -80,6 +80,8 @@ export async function cleanup(now = new Date()): Promise<{ bookings: number; ema
     `DELETE FROM bookings WHERE end_at < $1::timestamptz - make_interval(days => $2) RETURNING id`, [now, days]);
   const e = await query(
     `DELETE FROM emails WHERE created_at < $1::timestamptz - make_interval(days => LEAST($2, 30)) AND status IN ('sent', 'logged', 'skipped', 'failed') RETURNING id`, [now, days]);
+  // Notizen zu Kunden, von denen keine Buchung mehr gespeichert ist
+  await query(`DELETE FROM customer_notes n WHERE NOT EXISTS (SELECT 1 FROM bookings b WHERE lower(b.email) = n.email)`);
   await query(`DELETE FROM sessions WHERE expires_at < $1`, [now]);
   await query(`DELETE FROM pushes WHERE created_at < $1::timestamptz - interval '30 days' AND status IN ('sent', 'failed')`, [now]);
   return { bookings: b.length, emails: e.length };

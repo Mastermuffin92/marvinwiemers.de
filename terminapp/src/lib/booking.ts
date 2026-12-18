@@ -4,12 +4,14 @@ import { enqueueFor } from './emails';
 import { computeSlots, type DaySlots, type Interval, type Overrides, type ScheduleRange, type SlotRules } from './slots';
 import { addDays, hm, utcToZoned } from './time';
 import { randomToken } from './tokens';
+import { QuestionError, readAnswers, type Answer, type Question } from './questions';
 
 export interface EventType {
   id: number; title: string; slug: string; duration: number; step: number;
   buffer_before: number; buffer_after: number; min_notice_h: number; max_days: number;
   location: string; description: string; color: string; access: 'public' | 'link';
   host_id: number; archived: boolean; host_mode: 'single' | 'round_robin' | 'collective';
+  questions: Question[]; daily_limit: number | null;
 }
 /** host_name: bei Teams die Namen aller Gastgeber; host_timezone: Zeitzone des Verantwortlichen (für die Anzeige) */
 export interface EventTypeWithHost extends EventType { host_name: string; host_timezone: string }
@@ -98,7 +100,9 @@ async function freeStarts(db: Db, t: EventType, h: Host, now: Date, days: number
 /** Kombiniert die Gastgeber: reihum = mindestens einer frei, gemeinsam = alle frei. */
 async function combinedStarts(db: Db, t: EventType, now: Date, days: number, excludeBookingId = 0) {
   const hosts = await hostsOf(db, t);
-  const perHost = await Promise.all(hosts.map(h => freeStarts(db, t, h, now, days, excludeBookingId)));
+  // Nacheinander: innerhalb einer Transaktion darf ein Client nur eine Abfrage gleichzeitig ausführen
+  const perHost: Set<string>[] = [];
+  for (const h of hosts) perHost.push(await freeStarts(db, t, h, now, days, excludeBookingId));
   if (!perHost.length) return { hosts, perHost, starts: new Set<string>() };
   const starts = t.host_mode === 'collective'
     ? new Set([...perHost[0]].filter(s => perHost.every(set => set.has(s))))
@@ -113,16 +117,31 @@ export async function availableSlots(t: EventTypeWithHost, now = new Date(), exc
   // Anzeige in der Zeitzone des Verantwortlichen
   const tz = t.host_timezone, first = utcToZoned(now, tz).day;
   const out: DaySlots[] = Array.from({ length: days }, (_, i) => ({ day: addDays(first, i), slots: [] }));
+  const full = t.daily_limit ? await fullDays(pool, t, tz, now, excludeBookingId) : new Set<string>();
   for (const iso of [...starts].sort()) {
     const z = utcToZoned(new Date(iso), tz);
+    if (full.has(z.day)) continue;
     out.find(d => d.day === z.day)?.slots.push({ start: iso, label: hm(z.minutes) });
   }
   return out;
 }
 
+/** Tage (YYYY-MM-DD in der Zeitzone tz), an denen das Tageslimit der Terminart erreicht ist. */
+async function fullDays(db: Db, t: EventType, tz: string, from: Date, excludeBookingId = 0, day?: Date): Promise<Set<string>> {
+  const rows = (await db.query(
+    `SELECT to_char(start_at AT TIME ZONE $2, 'YYYY-MM-DD') AS day FROM bookings
+     WHERE event_type_id = $1 AND status = 'confirmed' AND id <> $4
+       AND ($5::timestamptz IS NULL AND start_at >= $3::timestamptz - interval '1 day'
+            OR (start_at AT TIME ZONE $2)::date = ($5::timestamptz AT TIME ZONE $2)::date)
+     GROUP BY 1 HAVING count(*) >= $6`,
+    [t.id, tz, from, excludeBookingId, day ?? null, t.daily_limit])).rows as { day: string }[];
+  return new Set(rows.map(r => r.day));
+}
+
 export class BookingError extends Error {}
 
-export interface BookingInput { start: Date; name: string; email: string; note: string }
+/** fields: Antworten auf Zusatzfragen aus dem Formular (`q_<id>` → Wert) */
+export interface BookingInput { start: Date; name: string; email: string; note: string; fields?: Record<string, string> }
 
 function validateInput(i: BookingInput) {
   const name = i.name.trim(), email = i.email.trim(), note = i.note.trim();
@@ -164,9 +183,12 @@ export async function book(opts: { eventTypeId: number; linkToken?: string; code
         if (!code) throw new BookingError('Dein Code gilt nicht (mehr) für diese Terminart.');
       }
       if (t.access === 'link' && !link && !code) throw new BookingError('Für diese Terminart brauchst du einen persönlichen Link.');
+      let answers: Answer[];
+      try { answers = readAnswers(t.questions ?? [], n => opts.input.fields?.[n] ?? null); }
+      catch (e) { throw e instanceof QuestionError ? new BookingError(e.message) : e; }
 
       const { id } = await insertBooking(c, t, opts.input.start, now, {
-        ...clean, via: link ? 'Link · ' + link.label : code ? 'Code · ' + code.name : 'öffentlich', linkId: link?.id ?? null,
+        ...clean, answers, via: link ? 'Link · ' + link.label : code ? 'Code · ' + code.name : 'öffentlich', linkId: link?.id ?? null,
       });
       if (link) await c.query('UPDATE private_links SET used = used + 1 WHERE id = $1', [link.id]);
       if (code) {
@@ -191,7 +213,7 @@ function friendlyOverlap(e: unknown) {
 
 /** Prüft den Slot erneut, wählt die Gastgeber und legt die Buchung an (innerhalb einer laufenden Transaktion). */
 async function insertBooking(c: Db, t: EventType & { host_timezone: string }, start: Date, now: Date,
-  d: { name: string; email: string; note: string; via: string; linkId: number | null;
+  d: { name: string; email: string; note: string; answers: Answer[]; via: string; linkId: number | null;
     rescheduledFrom?: number; icalUid?: string; icalSeq?: number }) {
   const iso = start.toISOString();
   // Fenster: vom Tag vor dem Termin, damit Mindestvorlauf/„max. Tage“ gleich geprüft werden wie bei der Anzeige
@@ -203,15 +225,22 @@ async function insertBooking(c: Db, t: EventType & { host_timezone: string }, st
   else if (t.host_mode === 'single') chosen = free;
   else chosen = free.length ? [await fairestHost(c, t, free, start)] : [];
   if (!chosen.length) throw new BookingError('Diese Uhrzeit ist leider nicht mehr frei. Bitte wähle eine andere.');
+  if (t.daily_limit) {
+    // Sperre je Terminart, damit zwei gleichzeitige Buchungen das Limit nicht gemeinsam überschreiten
+    await c.query('SELECT pg_advisory_xact_lock(7301, $1)', [t.id]);
+    if ((await fullDays(c, t, t.host_timezone, now, 0, start)).size) {
+      throw new BookingError('An diesem Tag ist leider kein Termin mehr frei. Bitte wähle einen anderen Tag.');
+    }
+  }
 
   const end = new Date(start.getTime() + t.duration * 60_000);
   const blockedFrom = new Date(start.getTime() - t.buffer_before * 60_000);
   const blockedTo = new Date(end.getTime() + t.buffer_after * 60_000);
   const row = (await c.query(
-    `INSERT INTO bookings (ref, event_type_id, host_id, start_at, end_at, blocked, name, email, note, via, private_link_id, rescheduled_from, ical_uid, ical_seq)
-     VALUES ($1, $2, $3, $4, $5, tstzrange($6, $7, '[)'), $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
+    `INSERT INTO bookings (ref, event_type_id, host_id, start_at, end_at, blocked, name, email, note, via, private_link_id, rescheduled_from, ical_uid, ical_seq, answers)
+     VALUES ($1, $2, $3, $4, $5, tstzrange($6, $7, '[)'), $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
     [randomToken(16), t.id, chosen[0].id, start, end, blockedFrom, blockedTo, d.name, d.email, d.note, d.via, d.linkId,
-      d.rescheduledFrom ?? null, d.icalUid ?? null, d.icalSeq ?? 0])).rows[0];
+      d.rescheduledFrom ?? null, d.icalUid ?? null, d.icalSeq ?? 0, JSON.stringify(d.answers)])).rows[0];
   for (const h of chosen) {
     await c.query(`INSERT INTO booking_hosts (booking_id, user_id, blocked) VALUES ($1, $2, tstzrange($3, $4, '[)'))`,
       [row.id, h.id, blockedFrom, blockedTo]);
@@ -232,13 +261,13 @@ async function fairestHost(c: Db, t: EventType, free: Host[], start: Date): Prom
 
 export interface BookingView {
   id: number; ref: string; start_at: Date; end_at: Date; status: 'confirmed' | 'cancelled';
-  name: string; email: string; note: string; via: string; created_at: Date;
+  name: string; email: string; note: string; answers: Answer[]; via: string; created_at: Date;
   cancelled_by: 'host' | 'customer' | 'reschedule' | null; cancel_reason: string; event_type_id: number;
   ical_uid: string | null; ical_seq: number;
   event_title: string; event_color: string; location: string; host_name: string; host_timezone: string;
 }
 
-const BOOKING_SELECT = `SELECT b.id, b.ref, b.start_at, b.end_at, b.status, b.name, b.email, b.note, b.via, b.created_at,
+const BOOKING_SELECT = `SELECT b.id, b.ref, b.start_at, b.end_at, b.status, b.name, b.email, b.note, b.answers, b.via, b.created_at,
   b.cancelled_by, b.cancel_reason, b.event_type_id, b.ical_uid, b.ical_seq,
   e.title AS event_title, e.color AS event_color, e.location, u.timezone AS host_timezone,
   (SELECT string_agg(h.name, ' & ' ORDER BY h.name) FROM booking_hosts bh JOIN users h ON h.id = bh.user_id WHERE bh.booking_id = b.id) AS host_name
@@ -256,6 +285,21 @@ export function listBookings(hostId: number, filter: 'upcoming' | 'past' | 'canc
   }[filter];
   const mine = all ? '($1::int IS NOT NULL)' : 'EXISTS (SELECT 1 FROM booking_hosts x WHERE x.booking_id = b.id AND x.user_id = $1)';
   return query<BookingView>(`${BOOKING_SELECT} WHERE ${mine} AND ${where} LIMIT 500`, [hostId]);
+}
+
+/** Alle Buchungen eines Kunden (über die E-Mail), neueste zuerst. Ohne `all` nur die, an denen hostId beteiligt ist. */
+export function listCustomerBookings(email: string, hostId: number, all = false) {
+  const mine = all ? '($2::int IS NOT NULL)' : 'EXISTS (SELECT 1 FROM booking_hosts x WHERE x.booking_id = b.id AND x.user_id = $2)';
+  return query<BookingView & { cancelled_by: string | null }>(
+    `${BOOKING_SELECT} WHERE lower(b.email) = lower($1) AND ${mine}
+       AND b.cancelled_by IS DISTINCT FROM 'reschedule' ORDER BY b.start_at DESC LIMIT 200`, [email.trim(), hostId]);
+}
+
+/** Bestätigte Buchungen in einem Zeitraum (für die Kalenderansicht). */
+export function listBookingsBetween(hostId: number, from: Date, to: Date, all = false) {
+  const mine = all ? '($1::int IS NOT NULL)' : 'EXISTS (SELECT 1 FROM booking_hosts x WHERE x.booking_id = b.id AND x.user_id = $1)';
+  return query<BookingView>(
+    `${BOOKING_SELECT} WHERE ${mine} AND b.status = 'confirmed' AND b.start_at < $3 AND b.end_at > $2 ORDER BY b.start_at`, [hostId, from, to]);
 }
 
 /** Offene Erinnerungen einer abgesagten Buchung nicht mehr verschicken */
@@ -322,7 +366,7 @@ async function lockForCustomer(c: Db, ref: string, now: Date, action: 'cancel' |
   if (new Date(b.start_at).getTime() - b.cancel_cutoff_h * 3_600_000 < now.getTime()) {
     throw new BookingError(`Das geht nur bis ${b.cancel_cutoff_h} Stunden vor dem Termin. Bitte melde dich direkt.`);
   }
-  return b as { id: number; ref: string; event_type_id: number; start_at: Date; name: string; email: string; note: string; via: string;
+  return b as { id: number; ref: string; event_type_id: number; start_at: Date; name: string; email: string; note: string; answers: Answer[]; via: string;
     private_link_id: number | null; ical_uid: string | null; ical_seq: number };
 }
 
@@ -353,7 +397,7 @@ export async function customerReschedule(ref: string, newStart: Date, now = new 
       await c.query(`UPDATE bookings SET status = 'cancelled', cancelled_at = $2, cancelled_by = 'reschedule' WHERE id = $1`, [b.id, now]);
       await c.query(SKIP_REMINDERS, [b.id]);
       const { id } = await insertBooking(c, t, newStart, now, {
-        name: b.name, email: b.email, note: b.note, via: b.via, linkId: b.private_link_id, rescheduledFrom: b.id,
+        name: b.name, email: b.email, note: b.note, answers: b.answers, via: b.via, linkId: b.private_link_id, rescheduledFrom: b.id,
         icalUid: b.ical_uid ?? b.ref, icalSeq: b.ical_seq + 1,
       });
       await enqueueFor(c, id, ['reschedule_customer', 'reschedule_host'], { oldStart: new Date(b.start_at) });

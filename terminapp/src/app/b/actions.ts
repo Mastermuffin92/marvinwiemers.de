@@ -38,6 +38,7 @@ export async function bookAction(_prev: BookState, form: FormData): Promise<Book
         name: String(form.get('name') ?? ''),
         email: String(form.get('email') ?? ''),
         note: String(form.get('note') ?? ''),
+        fields: Object.fromEntries([...form.entries()].filter(([k, v]) => k.startsWith('q_') && typeof v === 'string') as [string, string][]),
       },
     }));
   } catch (e) {
