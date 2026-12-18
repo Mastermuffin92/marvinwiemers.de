@@ -13,8 +13,8 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const sp = await searchParams;
   const base = await publicUrl();
-  const types = await query<{ id: number; title: string; access: string }>(
-    'SELECT id, title, access FROM event_types WHERE can_manage_type(id, $1) AND NOT archived ORDER BY created_at', [user.id]);
+  const types = await query<{ id: number; title: string; access: string; duration: number; host_mode: string }>(
+    'SELECT id, title, access, duration, host_mode FROM event_types WHERE can_manage_type(id, $1) AND NOT archived ORDER BY created_at', [user.id]);
   const links = await query<PrivateLink & { event_title: string }>(
     `SELECT l.*, e.title AS event_title FROM private_links l JOIN event_types e ON e.id = l.event_type_id
      WHERE can_manage_type(e.id, $1) ORDER BY l.created_at DESC LIMIT 300`, [user.id]);
@@ -53,8 +53,8 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
                   <tr key={l.id}>
                     <td><b>{l.label}</b></td>
                     <td>{l.event_title}</td>
-                    <td>{l.used} / {l.max_uses}</td>
-                    <td>{formatDay(utcToZoned(new Date(l.expires_at), user.timezone).day)}</td>
+                    <td data-label="Buchungen">{l.used} / {l.max_uses}</td>
+                    <td data-label="gültig bis">{formatDay(utcToZoned(new Date(l.expires_at), user.timezone).day)}</td>
                     <td>{status(l)}</td>
                     <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                       {!linkProblem(l, now) && <>

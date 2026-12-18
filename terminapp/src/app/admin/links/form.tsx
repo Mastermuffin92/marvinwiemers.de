@@ -3,8 +3,9 @@ import { useActionState } from 'react';
 import { createLinkAction } from '../actions';
 import { FormStatus } from '../form-status';
 import ActionForm from '../../action-form';
+import { typeMeta } from '@/lib/labels';
 
-export default function NewLinkForm({ types }: { types: { id: number; title: string; access: string }[] }) {
+export default function NewLinkForm({ types }: { types: { id: number; title: string; access: string; duration: number; host_mode: string }[] }) {
   const [state, action, pending] = useActionState(createLinkAction, null);
   return (
     <ActionForm action={action}>
@@ -13,7 +14,7 @@ export default function NewLinkForm({ types }: { types: { id: number; title: str
         <input id="label" name="label" type="text" required maxLength={80} placeholder="z. B. Tom" /></div>
       <div className="field"><label className="f" htmlFor="event_type_id">Terminart</label>
         <select id="event_type_id" name="event_type_id">
-          {types.map(t => <option key={t.id} value={t.id}>{t.title}{t.access === 'public' ? ' (auch öffentlich buchbar)' : ''}</option>)}
+          {types.map(t => <option key={t.id} value={t.id}>{t.title} ({typeMeta(t)})</option>)}
         </select></div>
       <div className="row">
         <div className="field"><label className="f" htmlFor="max_uses">Buchungen</label>
