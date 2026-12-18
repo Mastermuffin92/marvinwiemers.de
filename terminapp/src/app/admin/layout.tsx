@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="layout">
       <nav className="side" aria-label="Hauptmenü">
         <div className="brand">Termine</div>
-        <Nav isAdmin={user.role === 'admin'} />
+        <div className="links"><Nav isAdmin={user.role === 'admin'} /></div>
         <div className="bottom">
           {user.name}<br />
           <form action={logoutAction}><button>Abmelden</button></form>

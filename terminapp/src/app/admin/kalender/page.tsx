@@ -62,7 +62,7 @@ export default async function CalendarsPage() {
                       : <span className="pill">ok</span>}
                     <div className="small muted">zuletzt erfolgreich: {ago(s.last_ok_at)}</div>
                   </td>
-                  <td>{s.check_conflicts ? s.upcoming : <span className="muted">–</span>}</td>
+                  <td data-label="Belegt in 30 Tagen:">{s.check_conflicts ? s.upcoming : <span className="muted">–</span>}</td>
                   <td>
                     <Toggle id={s.id} field="check_conflicts" on={s.check_conflicts} label="Konflikte prüfen" />
                     <Toggle id={s.id} field="ignore_all_day" on={s.ignore_all_day} label="Ganztägige ignorieren" />

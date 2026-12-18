@@ -10,11 +10,17 @@ const DEFAULTS = {
   location: 'Persönlich', description: '', color: '#1f5f55', access: 'link', host_mode: 'single',
 };
 
-function Num({ name, label, value, step = 5, min = 0, max }: { name: string; label: string; value: number; step?: number; min?: number; max: number }) {
+function Num({ name, label, unit, hint, value, step = 5, min = 0, max }: {
+  name: string; label: string; unit: string; hint?: string; value: number; step?: number; min?: number; max: number;
+}) {
   return (
     <div className="field">
       <label className="f" htmlFor={name}>{label}</label>
-      <input id={name} name={name} type="number" defaultValue={value} step={step} min={min} max={max} required />
+      <div className="unit-input">
+        <input id={name} name={name} type="number" defaultValue={value} step={step} min={min} max={max} required aria-describedby={hint ? `${name}-hint` : undefined} />
+        <span aria-hidden>{unit}</span>
+      </div>
+      {hint && <p className="hint" id={`${name}-hint`}>{hint}</p>}
     </div>
   );
 }
@@ -29,29 +35,40 @@ export default function EventTypeForm({ type, team, hostIds, me }: {
     <ActionForm action={action}>
       <FormStatus state={state} />
       {type && <input type="hidden" name="id" value={type.id} />}
-      <div className="field"><label className="f" htmlFor="title">Titel</label>
-        <input id="title" name="title" type="text" defaultValue={v.title} required maxLength={100} placeholder="z. B. Verifikationstermin" /></div>
-      <div className="row">
-        <Num name="duration" label="Dauer (Minuten)" value={v.duration} step={5} min={5} max={720} />
-        <Num name="step" label="Startzeiten alle … Minuten" value={v.step} step={5} min={5} max={240} />
-      </div>
-      <div className="row">
-        <Num name="buffer_before" label="Puffer davor (Minuten)" value={v.buffer_before} max={480} />
-        <Num name="buffer_after" label="Puffer danach (Minuten)" value={v.buffer_after} max={480} />
-      </div>
-      <div className="row">
-        <Num name="min_notice_h" label="Mindestvorlauf (Stunden)" value={v.min_notice_h} step={1} max={720} />
-        <Num name="max_days" label="Höchstens … Tage im Voraus" value={v.max_days} step={1} min={1} max={365} />
-      </div>
-      <p className="small muted" style={{ margin: '-4px 0 12px' }}>Mindestvorlauf: so kurzfristig darf frühestens gebucht werden, z. B. 12 = nicht für die nächsten 12 Stunden.</p>
-      <div className="row">
-        <div className="field"><label className="f" htmlFor="location">Ort</label>
-          <input id="location" name="location" type="text" defaultValue={v.location} maxLength={200} placeholder="z. B. Musterstraße 1, Berlin" /></div>
-        <div className="field" style={{ flex: '0 0 90px', minWidth: 90 }}><label className="f" htmlFor="color">Farbe</label>
-          <input id="color" name="color" type="color" defaultValue={v.color} style={{ width: '100%', height: 38, border: '1px solid var(--line)', borderRadius: 6, background: 'var(--surface)' }} /></div>
-      </div>
-      <div className="field"><label className="f" htmlFor="description">Hinweis für Kunden (optional)</label>
-        <textarea id="description" name="description" rows={3} defaultValue={v.description} maxLength={2000} placeholder="Wird auf der Buchungsseite angezeigt, z. B. was mitzubringen ist." /></div>
+      <fieldset className="group">
+        <legend>Was wird gebucht</legend>
+        <div className="field"><label className="f" htmlFor="title">Titel</label>
+          <input id="title" name="title" type="text" defaultValue={v.title} required maxLength={100} placeholder="z. B. Verifikationstermin" /></div>
+        <div className="row">
+          <div className="field"><label className="f" htmlFor="location">Ort</label>
+            <input id="location" name="location" type="text" defaultValue={v.location} maxLength={200} placeholder="z. B. Musterstraße 1, Berlin" /></div>
+          <div className="field" style={{ flex: '0 0 72px', minWidth: 72 }}><label className="f" htmlFor="color">Farbe</label>
+            <input id="color" name="color" type="color" defaultValue={v.color} className="color-input" /></div>
+        </div>
+        <div className="field"><label className="f" htmlFor="description">Hinweis für Kunden (optional)</label>
+          <textarea id="description" name="description" rows={3} defaultValue={v.description} maxLength={2000} placeholder="Steht auf der Buchungsseite, z. B. was mitzubringen ist." /></div>
+      </fieldset>
+
+      <fieldset className="group">
+        <legend>Zeiten</legend>
+        <div className="row">
+          <Num name="duration" label="Dauer" unit="Min." value={v.duration} step={5} min={5} max={720} />
+          <Num name="step" label="Startzeiten alle" unit="Min." value={v.step} step={5} min={5} max={240} />
+        </div>
+        <div className="row">
+          <Num name="buffer_before" label="Puffer davor" unit="Min." value={v.buffer_before} max={480} />
+          <Num name="buffer_after" label="Puffer danach" unit="Min." value={v.buffer_after} max={480} />
+        </div>
+        <div className="row">
+          <Num name="min_notice_h" label="Frühestens buchbar in" unit="Std." value={v.min_notice_h} step={1} max={720}
+            hint="12 = nicht für die nächsten 12 Stunden" />
+          <Num name="max_days" label="Spätestens buchbar in" unit="Tagen" value={v.max_days} step={1} min={1} max={365}
+            hint="so weit im Voraus sind Tage sichtbar" />
+        </div>
+      </fieldset>
+
+      <fieldset className="group">
+        <legend>Wer bucht, wer führt durch</legend>
       <div className="field"><label className="f" htmlFor="access">Wer darf buchen?</label>
         <select id="access" name="access" defaultValue={v.access}>
           <option value="link">Nur mit privatem Link</option>
@@ -70,6 +87,7 @@ export default function EventTypeForm({ type, team, hostIds, me }: {
         </div>}
       </>}
       {team.length <= 1 && <input type="hidden" name="host_mode" value="single" />}
+      </fieldset>
       <button className="btn" disabled={pending}>{pending ? 'Speichere …' : type ? 'Speichern' : 'Terminart anlegen'}</button>
     </ActionForm>
   );

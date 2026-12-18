@@ -30,7 +30,7 @@ export default async function TeamPage() {
               <tr key={u.id} style={u.active ? undefined : { opacity: .55 }}>
                 <td><b>{u.name}</b>{u.id === me.id && <span className="small muted"> (du)</span>}<br /><span className="small muted">{u.email}</span></td>
                 <td>{u.role === 'admin' ? <span className="pill">Admin</span> : <span className="pill grey">Mitglied</span>}{!u.active && <> <span className="pill warn">gesperrt</span></>}</td>
-                <td className="small">{u.upcoming} · {u.types} Terminart(en)</td>
+                <td className="small" data-label="Kommende Termine:">{u.upcoming} · {u.types} Terminart(en)</td>
                 <td style={{ textAlign: 'right' }}>
                   {u.id !== me.id && <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
                     <ResetPasswordButton id={u.id} name={u.name} loginUrl={loginUrl} />

@@ -65,8 +65,9 @@ export default async function SettingsPage() {
         </div>
       </div>
 
-      <h2 style={{ marginTop: 24 }}>Letzte E-Mails</h2>
-      <div className="card table-wrap">
+      <details className="log" style={{ marginTop: 24 }}>
+      <summary><h2 style={{ display: 'inline', margin: 0 }}>Letzte E-Mails</h2> <span className="muted small">({mails.length}) – anzeigen</span></summary>
+      <div className="card table-wrap" style={{ marginTop: 16 }}>
         {mails.length === 0 ? <p className="muted" style={{ margin: 0 }}>Noch keine E-Mails.</p> : (
           <table>
             <thead><tr><th>Wann</th><th>Art</th><th>An</th><th>Betreff</th><th>Status</th></tr></thead>
@@ -86,6 +87,7 @@ export default async function SettingsPage() {
           </table>
         )}
       </div>
+      </details>
     </>
   );
 }
