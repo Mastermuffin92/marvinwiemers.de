@@ -297,3 +297,6 @@ CREATE TABLE IF NOT EXISTS cal_events (
 -- Warnung, wenn das Eintragen länger scheitert (einmal pro Störung)
 ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_failing_since timestamptz;
 ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_notified_at timestamptz;
+
+-- Name, den Kunden auf der Startseite und nach Code-Eingabe sehen (leer = eigener Name)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS public_name text NOT NULL DEFAULT '';

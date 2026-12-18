@@ -19,13 +19,13 @@ const KIND: Record<string, string> = {
   confirm_customer: 'Bestätigung', new_host: 'Neue Buchung (an dich)', reminder_customer: 'Erinnerung',
   reminder_host: 'Erinnerung (an dich)', cancel_customer: 'Absage', cancel_host: 'Absage (an dich)',
   reschedule_customer: 'Verschiebung', reschedule_host: 'Verschiebung (an dich)', test: 'Test',
-  sync_error: 'Kalender-Warnung (an dich)',
+  sync_error: 'Kalender-Warnung (an dich)', write_error: 'Kalender-Eintrag gestört (an dich)',
 };
 
 export default async function SettingsPage() {
   const user = await requireUser();
   const s = (await one<Settings>(
-    `SELECT reminder_customer_h, reminder_host_h, notify_host, cancel_cutoff_h, allow_customer_cancel, allow_customer_reschedule
+    `SELECT public_name, name, reminder_customer_h, reminder_host_h, notify_host, cancel_cutoff_h, allow_customer_cancel, allow_customer_reschedule
      FROM users WHERE id = $1`, [user.id]))!;
   // Nur E-Mails zu eigenen Buchungen bzw. an die eigene Adresse
   const mails = await query<{ id: number; kind: string; to_addr: string; subject: string; status: string; attempts: number; last_error: string | null; created_at: Date }>(

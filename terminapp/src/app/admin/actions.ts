@@ -44,12 +44,14 @@ export async function cancelBookingAction(form: FormData) {
 export async function saveSettingsAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   try {
+    const publicName = String(form.get('public_name') ?? '').trim().replace(/\s+/g, ' ');
+    if (publicName.length > 80) throw new Error('Der Name für Kunden ist zu lang (max. 80 Zeichen).');
     await query(
       `UPDATE users SET reminder_customer_h = $1, reminder_host_h = $2, notify_host = $3,
-         cancel_cutoff_h = $4, allow_customer_cancel = $5, allow_customer_reschedule = $6 WHERE id = $7`,
+         cancel_cutoff_h = $4, allow_customer_cancel = $5, allow_customer_reschedule = $6, public_name = $8 WHERE id = $7`,
       [int(form, 'reminder_customer_h', 'Erinnerung Kunde', 0, 168), int(form, 'reminder_host_h', 'Erinnerung für dich', 0, 168),
         form.get('notify_host') === 'on', int(form, 'cancel_cutoff_h', 'Frist', 0, 720),
-        form.get('allow_customer_cancel') === 'on', form.get('allow_customer_reschedule') === 'on', user.id]);
+        form.get('allow_customer_cancel') === 'on', form.get('allow_customer_reschedule') === 'on', user.id, publicName]);
   } catch (e) {
     return { error: message(e) };
   }

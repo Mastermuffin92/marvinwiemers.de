@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Termin buchen' };
 // Startseite für Kunden: Code eingeben. Gastgeber gehen über „Anmelden“ in den Verwaltungsbereich.
 export default async function Home() {
   // Name des ersten Admins: damit Kunden sehen, bei wem sie buchen
-  const owner = await one<{ name: string }>(`SELECT name FROM users WHERE role = 'admin' AND active ORDER BY id LIMIT 1`);
+  const owner = await one<{ name: string }>(`SELECT COALESCE(NULLIF(public_name, ''), name) AS name FROM users WHERE role = 'admin' AND active ORDER BY id LIMIT 1`);
   return (
     <main className="public">
       <div className="card">

@@ -11,7 +11,7 @@ export default async function CodeHome() {
   const code = await codeFromCookie();
   if (!code) redirect('/');
   const ids = await allowedTypeIds(code.id);
-  const owner = await one<{ name: string }>('SELECT name FROM users WHERE id = $1', [code.user_id]);
+  const owner = await one<{ name: string }>("SELECT COALESCE(NULLIF(public_name, ''), name) AS name FROM users WHERE id = $1", [code.user_id]);
   const types = await query<{ slug: string; title: string; duration: number; location: string; color: string; host_name: string }>(
     `SELECT e.slug, e.title, e.duration, e.location, e.color, CASE WHEN e.host_mode = 'single' THEN u.name ELSE 'Team' END AS host_name FROM event_types e JOIN users u ON u.id = e.host_id
      WHERE e.id = ANY($1) AND NOT e.archived ORDER BY e.title`, [ids]);
