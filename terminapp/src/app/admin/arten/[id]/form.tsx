@@ -48,7 +48,7 @@ export default function EventTypeForm({ type, team, hostIds, me }: {
         <div className="field"><label className="f" htmlFor="location">Ort</label>
           <input id="location" name="location" type="text" defaultValue={v.location} maxLength={200} placeholder="z. B. Musterstraße 1, Berlin" /></div>
         <div className="field" style={{ flex: '0 0 90px', minWidth: 90 }}><label className="f" htmlFor="color">Farbe</label>
-          <input id="color" name="color" type="color" defaultValue={v.color} style={{ width: '100%', height: 38, border: '1px solid var(--line)', borderRadius: 8, background: '#fff' }} /></div>
+          <input id="color" name="color" type="color" defaultValue={v.color} style={{ width: '100%', height: 38, border: '1px solid var(--line)', borderRadius: 6, background: 'var(--surface)' }} /></div>
       </div>
       <div className="field"><label className="f" htmlFor="description">Hinweis für Kunden (optional)</label>
         <textarea id="description" name="description" rows={3} defaultValue={v.description} maxLength={2000} placeholder="Wird auf der Buchungsseite angezeigt, z. B. was mitzubringen ist." /></div>

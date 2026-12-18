@@ -1,3 +1,4 @@
+import { tzLabel } from '@/lib/time';
 import { notFound } from 'next/navigation';
 import { availableSlots, getEventTypeBySlug } from '@/lib/booking';
 import BookingWidget from '../../b/booking-widget';
@@ -15,7 +16,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
         <EventHeader t={t} />
         <BookingWidget days={days} slug={slug} duration={t.duration} privacyUrl={process.env.PRIVACY_URL} />
       </div>
-      <p className="foot">Zeiten in {t.host_timezone.replace('_', ' ')}</p>
+      <p className="foot">Alle Uhrzeiten in {tzLabel(t.host_timezone)}</p>
     </main>
   );
 }

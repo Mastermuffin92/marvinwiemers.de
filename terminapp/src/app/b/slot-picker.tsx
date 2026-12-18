@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { DaySlots } from '@/lib/slots';
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 export const dayParts = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
   return { wd: WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d, m };
@@ -25,9 +26,9 @@ export default function SlotPicker({ days, start, onPick, initialDay }: {
         {days.map(d => {
           const q = dayParts(d.day);
           return (
-            <button key={d.day} type="button" className="day" disabled={!d.slots.length} aria-pressed={d.day === day}
+            <button key={d.day} type="button" className="day" disabled={!d.slots.length} aria-pressed={d.day === day} aria-label={`${q.wd}, ${q.d}.${q.m}.: ${d.slots.length ? `${d.slots.length} Zeiten frei` : 'nichts frei'}`}
               onClick={() => { setDay(d.day); onPick(null, d.day); }}>
-              <small>{q.wd}</small><b>{q.d}.{q.m}.</b><small>{d.slots.length ? `${d.slots.length} frei` : '–'}</small>
+              <small>{q.wd} · {MON[q.m - 1]}</small><b>{q.d}</b><small>{d.slots.length ? `${d.slots.length} frei` : 'zu'}</small>
             </button>
           );
         })}

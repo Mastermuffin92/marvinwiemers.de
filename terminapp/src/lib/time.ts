@@ -117,3 +117,9 @@ export function formatDateTimeLong(date: Date, tz: string): string {
     timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).format(date) + ' Uhr';
 }
+
+/** Zeitzone verständlich, z. B. „deutscher Zeit“ statt „Europe/Berlin“ */
+export function tzLabel(tz: string): string {
+  const named: Record<string, string> = { 'Europe/Berlin': 'deutscher Zeit', 'Europe/Vienna': 'österreichischer Zeit', 'Europe/Zurich': 'Schweizer Zeit' };
+  return named[tz] ?? `der Zeitzone ${tz.replace(/_/g, ' ')}`;
+}

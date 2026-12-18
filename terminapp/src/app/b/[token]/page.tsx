@@ -1,3 +1,4 @@
+import { tzLabel } from '@/lib/time';
 import type { Metadata } from 'next';
 import { availableSlots, getEventTypeById, getLinkByToken, linkProblem } from '@/lib/booking';
 import BookingWidget from '../booking-widget';
@@ -14,10 +15,10 @@ export default async function LinkBookingPage({ params }: { params: Promise<{ to
   if (problem || !t || t.archived) {
     return (
       <main className="public">
-        <div className="card center">
-          <div className="done-mark warn" aria-hidden>!</div>
+        <div className="card">
+          <div className="host">Termine</div>
           <h1>Link nicht gültig</h1>
-          <p className="sub">{problem ?? 'Diese Terminart gibt es nicht mehr.'}<br />Bitte frag nach einem neuen Link.</p>
+          <p className="meta-line">{problem ?? 'Diese Terminart gibt es nicht mehr.'} Bitte frag nach einem neuen Link.</p>
         </div>
       </main>
     );
@@ -31,7 +32,7 @@ export default async function LinkBookingPage({ params }: { params: Promise<{ to
         {link!.max_uses > 1 && <p className="small muted" style={{ marginTop: -8 }}>Mit diesem Link kannst du noch {link!.max_uses - link!.used}× buchen.</p>}
         <BookingWidget days={days} token={token} duration={t.duration} privacyUrl={process.env.PRIVACY_URL} />
       </div>
-      <p className="foot">Zeiten in {t.host_timezone.replace('_', ' ')}</p>
+      <p className="foot">Alle Uhrzeiten in {tzLabel(t.host_timezone)}</p>
     </main>
   );
 }

@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/source-sans-3';
+import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
 
 // Alle Seiten lesen aktuelle Daten aus der Datenbank: nie vorab statisch erzeugen.
@@ -13,7 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Termine', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { themeColor: '#1f5f55' };
+export const viewport: Viewport = { themeColor: '#f6f4ee' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

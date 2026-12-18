@@ -1,3 +1,4 @@
+import { tzLabel } from '@/lib/time';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -22,7 +23,7 @@ export default async function CodeBookingPage({ params }: { params: Promise<{ sl
         <BookingWidget days={days} slug={t.slug} viaCode duration={t.duration} privacyUrl={process.env.PRIVACY_URL}
           prefill={{ name: code.name, email: code.email }} />
       </div>
-      <p className="foot"><Link href="/k">← Andere Terminart</Link> · Zeiten in {t.host_timezone.replace('_', ' ')}</p>
+      <p className="foot"><Link href="/k">← Andere Terminart</Link> · Alle Uhrzeiten in {tzLabel(t.host_timezone)}</p>
     </main>
   );
 }

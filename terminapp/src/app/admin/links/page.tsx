@@ -38,7 +38,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
         <div className="alert ok">
           <b>Link für {created.label} erstellt.</b> Schick ihn per WhatsApp oder E-Mail:
           <div className="row" style={{ marginTop: 8, alignItems: 'center' }}>
-            <code style={{ flex: 1, padding: '8px 10px', background: '#fff' }}>{url(created.token)}</code>
+            <code style={{ flex: 1, padding: '8px 10px', background: 'var(--surface)' }}>{url(created.token)}</code>
             <CopyButton text={url(created.token)} primary />
           </div>
         </div>

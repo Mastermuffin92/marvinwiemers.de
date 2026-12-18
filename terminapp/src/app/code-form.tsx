@@ -10,8 +10,8 @@ export default function CodeForm() {
       {state?.error && <div className="alert err" role="alert">{state.error}</div>}
       <div className="field"><label className="f" htmlFor="code">Dein Code</label>
         <input id="code" name="code" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} required
-          placeholder="xxxx-xxxx" style={{ fontSize: 20, letterSpacing: 2, textAlign: 'center' }} /></div>
-      <button className="btn block" disabled={pending}>{pending ? 'Prüfe …' : 'Weiter'}</button>
+          placeholder="xxxx-xxxx" className="code-input" /></div>
+      <button className="btn primary block" disabled={pending}>{pending ? 'Prüfe …' : 'Weiter'}</button>
     </ActionForm>
   );
 }

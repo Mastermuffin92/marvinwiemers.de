@@ -68,7 +68,7 @@ export default async function CalendarsPage() {
                     <Toggle id={s.id} field="ignore_all_day" on={s.ignore_all_day} label="Ganztägige ignorieren" />
                     {s.kind === 'caldav' && <Toggle id={s.id} field="write_bookings" on={s.write_bookings} label="Buchungen eintragen" />}
                     {s.kind === 'caldav' && (s.write_bookings || s.written > 0) && (s.write_error
-                      ? <div className="small" style={{ color: 'var(--danger, #a33)', maxWidth: 260 }}>Eintragen klappt nicht ({ago(s.write_failing_since).replace('vor ', 'seit ').replace('gerade eben', 'gerade')}): {s.write_error}<br /><span className="muted">Neuer Versuch alle 5 Min. Nach 1 Std. bekommst du eine E-Mail.</span></div>
+                      ? <div className="small" style={{ color: 'var(--danger)', maxWidth: 260 }}>Eintragen klappt nicht ({ago(s.write_failing_since).replace('vor ', 'seit ').replace('gerade eben', 'gerade')}): {s.write_error}<br /><span className="muted">Neuer Versuch alle 5 Min. Nach 1 Std. bekommst du eine E-Mail.</span></div>
                       : <div className="small muted">{s.write_bookings ? `${s.written} Buchung(en) eingetragen` : `entferne ${s.written} Eintrag/Einträge …`}</div>)}
                   </td>
                   <td style={{ textAlign: 'right' }}>

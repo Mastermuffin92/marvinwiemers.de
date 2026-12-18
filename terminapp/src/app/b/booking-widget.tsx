@@ -35,7 +35,7 @@ export default function BookingWidget({ days, token, slug, duration, privacyUrl,
 
       {chosen && (
         <ActionForm action={action}>
-          <div className="summary"><b>{p.wd}, {p.d}.{p.m}.</b> · {chosen.label} – {endLabel(chosen.label, duration)} Uhr</div>
+          <div className="summary"><b>{p.wd}, {p.d}.{p.m}. · {chosen.label} Uhr</b><span className="muted">bis {endLabel(chosen.label, duration)} Uhr</span></div>
           <input type="hidden" name="start" value={chosen.start} />
           {token && <input type="hidden" name="token" value={token} />}
           {slug && <input type="hidden" name="slug" value={slug} />}
@@ -50,7 +50,7 @@ export default function BookingWidget({ days, token, slug, duration, privacyUrl,
             <input type="checkbox" name="privacy" required />
             <span>Ich habe die {privacyUrl ? <a href={privacyUrl} target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a> : 'Datenschutzhinweise'} gelesen.</span>
           </label>
-          <button className="btn block" disabled={pending}>{pending ? 'Buche …' : 'Verbindlich buchen'}</button>
+          <button className="btn primary block" disabled={pending}>{pending ? 'Buche …' : 'Verbindlich buchen'}</button>
         </ActionForm>
       )}
     </>

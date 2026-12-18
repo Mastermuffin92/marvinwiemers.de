@@ -18,45 +18,56 @@ export default async function BookedPage({ params, searchParams }: {
   if (!info) notFound();
   const b = info.booking;
   const cancelled = b.status === 'cancelled';
-  const whenText = `${formatDateTimeLong(new Date(b.start_at), b.host_timezone)} – ${hm(utcToZoned(new Date(b.end_at), b.host_timezone).minutes)} Uhr`;
 
   const title = cancelled
     ? (b.cancelled_by === 'reschedule' ? 'Termin verschoben' : 'Termin abgesagt')
     : (sp.verschoben ? 'Termin verschoben' : 'Termin gebucht');
 
+  const dateText = new Intl.DateTimeFormat('de-DE', { timeZone: b.host_timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(b.start_at));
+  const timeText = `${hm(utcToZoned(new Date(b.start_at), b.host_timezone).minutes)} – ${hm(utcToZoned(new Date(b.end_at), b.host_timezone).minutes)} Uhr`;
+  const changeNote = info.blockedReason
+    ? `${info.blockedReason} Bitte sag ${b.host_name} direkt Bescheid.`
+    : info.canCancel || info.canReschedule
+      ? (info.cutoffH > 0 ? `Möglich bis ${info.cutoffH} Stunden vor dem Termin.` : '')
+      : `Du kannst nicht? Bitte sag ${b.host_name} direkt Bescheid.`;
+
   return (
     <main className="public">
-      <div className="card center">
-        <div className={cancelled ? 'done-mark warn' : 'done-mark'} aria-hidden>{cancelled ? '!' : '✓'}</div>
+      <div className="card">
+        <div className="host">{b.event_title} bei {b.host_name}</div>
         <h1>{title}</h1>
-        <div className="summary" style={{ textAlign: 'left' }}>
-          <b>{b.event_title}</b> bei {b.host_name}<br />
-          {cancelled ? <s>{whenText}</s> : whenText}
-          {b.location && <><br />{b.location}</>}
+        {!cancelled && <p className="meta-line">Die Bestätigung kommt per E-Mail. Über diese Seite kannst du den Termin später verwalten.</p>}
+
+        <div className={cancelled ? 'when cancelled' : 'when'}>
+          <span className="when-date">{dateText}</span>
+          <span className="when-time">{timeText}</span>
+          {b.location && <span className="muted">{b.location}</span>}
         </div>
 
         {cancelled && b.cancelled_by === 'reschedule' && info.movedTo && (
           <p>Dieser Termin wurde verlegt. <Link href={`/gebucht/${info.movedTo}`}>Zum neuen Termin</Link></p>
         )}
         {cancelled && b.cancelled_by === 'host' && (
-          <p className="small muted">{b.host_name} hat den Termin abgesagt.{b.cancel_reason && <><br />Grund: {b.cancel_reason}</>}</p>
+          <p className="muted">{b.host_name} hat den Termin abgesagt.{b.cancel_reason && <><br />Grund: {b.cancel_reason}</>}<br />Für einen neuen Termin melde dich einfach direkt.</p>
         )}
-        {cancelled && b.cancelled_by === 'customer' && <p className="small muted">Du hast den Termin abgesagt.</p>}
+        {cancelled && b.cancelled_by === 'customer' && <p className="muted">Du hast den Termin abgesagt. Einen neuen buchst du wieder über deinen Link.</p>}
 
         {!cancelled && <>
-          <p className="small muted">Eine Bestätigung kommt per E-Mail. Speicher dir diese Seite – hier kannst du den Termin später verwalten.</p>
-          <a className="btn ghost block" href={`/gebucht/${b.ref}/termin.ics`}>In meinen Kalender (.ics)</a>
-          <div style={{ marginTop: 8 }}><PushButton vapidKey={vapidPublicKey()} mode="booking" refId={b.ref} /></div>
-          <div className="stack" style={{ marginTop: 16, gap: 8 }}>
-            {info.canReschedule && <Link className="btn ghost block" href={`/gebucht/${b.ref}/verschieben`}>Termin verschieben</Link>}
-            {info.canCancel && <CancelForm refId={b.ref} label={`Termin am ${formatDateTimeLong(new Date(b.start_at), b.host_timezone)}`} />}
-          </div>
-          <p className="small muted" style={{ marginTop: 14 }}>
-            {info.blockedReason ?? (info.canCancel || info.canReschedule
-              ? (info.cutoffH > 0 ? `Möglich bis ${info.cutoffH} Stunden vor dem Termin.` : '')
-              : `Du kannst nicht? Bitte sag ${b.host_name} direkt Bescheid.`)}
-            {info.blockedReason && ` Bitte sag ${b.host_name} direkt Bescheid.`}
-          </p>
+          <section className="section">
+            <h2 className="step">Nicht vergessen</h2>
+            <div className="stack" style={{ gap: 8 }}>
+              <a className="btn ghost block" href={`/gebucht/${b.ref}/termin.ics`}>In meinen Kalender eintragen</a>
+              <PushButton vapidKey={vapidPublicKey()} mode="booking" refId={b.ref} />
+            </div>
+          </section>
+          <section className="section">
+            <h2 className="step">Etwas ändern?</h2>
+            <div className="stack" style={{ gap: 8 }}>
+              {info.canReschedule && <Link className="btn ghost block" href={`/gebucht/${b.ref}/verschieben`}>Termin verschieben</Link>}
+              {info.canCancel && <CancelForm refId={b.ref} label={`Termin am ${formatDateTimeLong(new Date(b.start_at), b.host_timezone)}`} />}
+            </div>
+            {changeNote && <p className="small muted" style={{ margin: '12px 0 0' }}>{changeNote}</p>}
+          </section>
         </>}
       </div>
     </main>

@@ -12,19 +12,27 @@ export default async function TypesPage() {
     <>
       <h1>Terminarten</h1>
       <p className="sub">Jede Terminart hat eigene Dauer, Puffer und Regeln.</p>
-      <div className="types">
-        {types.map(t => (
-          <Link key={t.id} href={`/admin/arten/${t.id}`} className="type" style={{ '--c': t.color } as React.CSSProperties}>
-            <h3>{t.title}</h3>
-            <div className="meta">
-              <span className="pill grey">{t.duration} Min.</span>
-              <span className="pill grey">Puffer {t.buffer_before}/{t.buffer_after}</span>
-              {t.access === 'link' ? <span className="pill">Nur privater Link · {t.links} gültig</span> : <span className="pill grey">Öffentlich</span>}
-            </div>
-          </Link>
-        ))}
-      </div>
-      <p style={{ marginTop: 16 }}><Link className="btn ghost" href="/admin/arten/neu">+ Neue Terminart</Link></p>
+      {types.length === 0 ? (
+        <div className="card"><p style={{ marginTop: 0 }}>Noch keine Terminart. Lege eine an, damit Kunden etwas buchen können.</p>
+          <Link className="btn" href="/admin/arten/neu">Erste Terminart anlegen</Link></div>
+      ) : (
+        <ul className="card type-list">
+          {types.map(t => (
+            <li key={t.id}><Link href={`/admin/arten/${t.id}`}>
+              <span className="dot" style={{ background: t.color }} aria-hidden />
+              <span className="type-title">{t.title}</span>
+              <span className="type-meta">
+                {t.duration} Min. · Puffer {t.buffer_before}/{t.buffer_after}
+                {t.host_mode === 'round_robin' && ' · reihum'}{t.host_mode === 'collective' && ' · gemeinsam'}
+              </span>
+              {t.access === 'link'
+                ? <span className="pill grey">Privater Link · {t.links} gültig</span>
+                : <span className="pill grey">Öffentlich</span>}
+            </Link></li>
+          ))}
+        </ul>
+      )}
+      {types.length > 0 && <p style={{ marginTop: 16 }}><Link className="btn ghost" href="/admin/arten/neu">Neue Terminart</Link></p>}
     </>
   );
 }
