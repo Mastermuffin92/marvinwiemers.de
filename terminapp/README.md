@@ -151,6 +151,11 @@ blockiert (lieber ein Slot zu wenig als eine Doppelbuchung).
 - **Kundenseite** (Klick auf den Namen in der Buchungsliste): alle Termine dieser E-Mail-Adresse und eine interne Notiz,
   die das ganze Team sieht. Notizen werden gelöscht, sobald keine Buchung des Kunden mehr gespeichert ist.
 
+## Wochenansicht
+
+Unter **Buchungen → Woche**: Termine, Blocker und belegte Zeiten aus verbundenen Kalendern auf einen Blick,
+Arbeitszeiten hell, alles andere grau. Auf dem Handy als Liste nach Tagen. Klick auf einen Termin öffnet die Kundenseite.
+
 ## Datensicherung
 
 Einmal täglich legt die App mit `pg_dump` eine Sicherung in `BACKUP_DIR` ab (Standard `./backups`), die letzten

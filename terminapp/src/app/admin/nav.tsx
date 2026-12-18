@@ -16,7 +16,7 @@ export default function Nav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   const items = isAdmin ? [...ITEMS, { href: '/admin/team', label: 'Team' }] : ITEMS;
   return items.map(i => {
-    const on = i.href === '/admin' ? path === '/admin' : path.startsWith(i.href);
+    const on = i.href === '/admin' ? path === '/admin' || path.startsWith('/admin/woche') || path.startsWith('/admin/kunde') : path.startsWith(i.href);
     return <Link key={i.href} href={i.href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{i.label}</Link>;
   });
 }

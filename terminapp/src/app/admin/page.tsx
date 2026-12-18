@@ -30,6 +30,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       <nav className="tabs" aria-label="Filter">
         {(Object.keys(FILTERS) as Filter[]).map(k =>
           <Link key={k} href={href(k)} className={k === f ? 'on' : ''}>{FILTERS[k]}</Link>)}
+        <Link href={all ? '/admin/woche?alle=1' : '/admin/woche'}>Woche</Link>
         {team && user.role === 'admin' && <Link href={href(f, !all)} style={{ marginLeft: 'auto' }}>{all ? 'Nur meine' : 'Ganzes Team'}</Link>}
       </nav>
       <div className="card table-wrap">
