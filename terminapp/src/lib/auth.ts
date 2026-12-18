@@ -14,7 +14,8 @@ let dummyHash: string | undefined;
 
 export async function clientKey(email: string) {
   const h = await headers();
-  const ip = h.get('x-forwarded-for')?.split(',')[0].trim() || h.get('x-real-ip') || 'lokal';
+  // X-Real-IP setzt der vorgeschaltete Webserver selbst (siehe deploy/install.sh), X-Forwarded-For kann der Client mitschicken
+  const ip = h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0].trim() || 'lokal';
   return ip + '|' + email.toLowerCase();
 }
 

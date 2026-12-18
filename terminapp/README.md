@@ -134,6 +134,21 @@ blockiert (lieber ein Slot zu wenig als eine Doppelbuchung).
 **HTTPS**. Auf dem iPhone erst „Teilen → Zum Home-Bildschirm“, die App von dort öffnen und dann Push aktivieren
 (Einstellungen bzw. Kunden auf ihrer Terminseite).
 
+## Auf einen Server bringen
+
+Für einen frischen Ubuntu- oder Debian-Server (mind. 1 GB RAM, besser 2 GB) gibt es ein Einrichtungsskript.
+Als root ausführen:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Mastermuffin92/marvinwiemers.de/claude/booking-software-timeslots-94hpk6/terminapp/deploy/install.sh | bash -s termine.example.de
+```
+
+Es installiert Node.js, PostgreSQL und Caddy (holt das HTTPS-Zertifikat selbst), legt Datenbank, `.env`
+und einen Systemdienst `termin` an, öffnet in der Firewall nur SSH, 80 und 443 und fragt beim ersten Mal nach
+Login und SMTP2GO-Zugang. Vorher beim Domain-Anbieter einen A-Eintrag auf die IP des Servers setzen.
+Aktualisieren: dasselbe Skript erneut ausführen (`bash /opt/termin/terminapp/deploy/install.sh <domain>`);
+Daten und `.env` bleiben erhalten. Protokoll: `journalctl -u termin -f`.
+
 ## Hinweise für den Betrieb
 
 - Nur hinter **HTTPS** betreiben (Sitzungs-Cookie ist in Produktion `secure`).
