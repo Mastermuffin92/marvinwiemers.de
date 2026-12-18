@@ -7,6 +7,7 @@ import { enqueueFor } from './emails';
 import { sendMail, type SendFn } from './mail';
 import { processPushes } from './push';
 import { processCalWrites } from './calwrite';
+import { backupIfDue } from './backup';
 
 const MAX_ATTEMPTS = 8;
 
@@ -103,6 +104,7 @@ export function startWorker(intervalMs = 30_000) {
         lastCleanup = Date.now();
         const r = await cleanup();
         if (r.bookings) console.log(`[aufräumen] ${r.bookings} alte Buchung(en) gelöscht`);
+        await backupIfDue();
       }
     } catch (e) {
       console.error('[worker]', e);

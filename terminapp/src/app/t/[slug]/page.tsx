@@ -1,3 +1,4 @@
+import { privacyUrl } from '@/lib/privacy';
 import { tzLabel } from '@/lib/time';
 import { notFound } from 'next/navigation';
 import { availableSlots, getEventTypeBySlug } from '@/lib/booking';
@@ -14,7 +15,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
     <main className="public">
       <div className="card">
         <EventHeader t={t} />
-        <BookingWidget days={days} slug={slug} duration={t.duration} privacyUrl={process.env.PRIVACY_URL} />
+        <BookingWidget days={days} slug={slug} duration={t.duration} privacyUrl={privacyUrl()} />
       </div>
       <p className="foot">Alle Uhrzeiten in {tzLabel(t.host_timezone)}</p>
     </main>

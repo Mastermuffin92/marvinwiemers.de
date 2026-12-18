@@ -300,3 +300,10 @@ ALTER TABLE cal_sources ADD COLUMN IF NOT EXISTS write_notified_at timestamptz;
 
 -- Name, den Kunden auf der Startseite und nach Code-Eingabe sehen (leer = eigener Name)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS public_name text NOT NULL DEFAULT '';
+
+-- ---------- Einstellungen für die ganze App (z. B. Datenschutztext, Sicherungs-Status) ----------
+CREATE TABLE IF NOT EXISTS app_settings (
+  key        text PRIMARY KEY,
+  value      text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

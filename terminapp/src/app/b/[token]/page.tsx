@@ -1,3 +1,4 @@
+import { privacyUrl } from '@/lib/privacy';
 import { tzLabel } from '@/lib/time';
 import type { Metadata } from 'next';
 import { availableSlots, getEventTypeById, getLinkByToken, linkProblem } from '@/lib/booking';
@@ -30,7 +31,7 @@ export default async function LinkBookingPage({ params }: { params: Promise<{ to
       <div className="card">
         <EventHeader t={t} />
         {link!.max_uses > 1 && <p className="small muted" style={{ marginTop: -8 }}>Mit diesem Link kannst du noch {link!.max_uses - link!.used}× buchen.</p>}
-        <BookingWidget days={days} token={token} duration={t.duration} privacyUrl={process.env.PRIVACY_URL} />
+        <BookingWidget days={days} token={token} duration={t.duration} privacyUrl={privacyUrl()} />
       </div>
       <p className="foot">Alle Uhrzeiten in {tzLabel(t.host_timezone)}</p>
     </main>

@@ -142,3 +142,24 @@ blockiert (lieber ein Slot zu wenig als eine Doppelbuchung).
   bei serverlosem Hosting (z. B. Vercel) würden sie nicht zuverlässig laufen.
 - Die Begrenzung von Login-Versuchen gilt pro Server-Prozess. Für einen einzelnen Server reicht das.
 - Private Links stehen im Klartext in der Datenbank, damit du sie jederzeit erneut kopieren kannst. Sie erlauben nur das Buchen, keinen Zugriff auf Daten.
+
+## Datensicherung
+
+Einmal täglich legt die App mit `pg_dump` eine Sicherung in `BACKUP_DIR` ab (Standard `./backups`), die letzten
+`BACKUP_KEEP` (Standard 14) bleiben erhalten. `BACKUP=off` schaltet das ab. Auf dem Server muss dafür
+`pg_dump` installiert sein (Paket `postgresql-client`). Schlägt eine Sicherung fehl, bekommen alle Admins eine E-Mail.
+
+Unter **Einstellungen** (nur Admins) lassen sich Sicherungen auslösen und herunterladen. Die Dateien liegen auf
+demselben Server wie die Datenbank – lade regelmäßig eine herunter und bewahre sie woanders auf.
+
+Wiederherstellen:
+
+```bash
+pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" backups/termin-JJJJ-MM-TT-HHMM.dump
+```
+
+## Datenschutzhinweise
+
+Unter `/datenschutz` liegt eine Seite, auf die beim Buchen verlinkt wird. Ohne eigenen Text wird eine Vorlage aus
+deinem Namen, deiner E-Mail und den Löschfristen erzeugt; die **Anschrift** musst du unter Einstellungen selbst
+eintragen. Die Vorlage ist keine Rechtsberatung. Wer eine eigene Seite hat, setzt `PRIVACY_URL`.

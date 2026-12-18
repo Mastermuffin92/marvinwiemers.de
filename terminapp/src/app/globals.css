@@ -190,6 +190,9 @@ input.code-input { font-family: var(--mono); font-size: 21px; letter-spacing: .1
 .section { margin-top: 32px; }
 h2.step { font-family: var(--sans); letter-spacing: .08em; }
 
+.prose p { white-space: pre-line; max-width: 65ch; margin: 0 0 16px; }
+.prose h2 { font-size: 21px; margin: 32px 0 8px; }
+
 /* Ein Lade-Moment: Kopf und Inhalt gestaffelt einblenden */
 @media (prefers-reduced-motion: no-preference) {
   /* nur was beim Laden da ist; was nach einem Tippen erscheint, kommt sofort */
